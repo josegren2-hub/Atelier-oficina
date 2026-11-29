@@ -210,7 +210,7 @@ body.ns-inmersivo #viewport .ns-luz,body.ns-inmersivo .ns-luz{top:calc(14px + en
   body.ns-on .ns-tab[aria-expanded=true],body.ns-on .ns-tab.unlocked{color:#bcd9ec;background:rgba(188,217,236,.16)}
   body.ns-on .ns-tab:focus-visible{outline:2px solid #bcd9ec;outline-offset:1px}
   body.ns-on .ns-tab .ns-dot{position:absolute;top:5px;right:calc(50% - 20px)}
-  body.ns-inmersivo .ns-tabbar,body.ns-inmersivo #canvas-container #vista-toolbar.vista-toolbar{display:none!important}
+  body.ns-inmersivo .ns-tabbar,body.ns-inmersivo #canvas-container #vista-toolbar.vista-toolbar,body.ns-inmersivo #vista-toolbar.vista-toolbar{display:none!important}
   body.ns-on #viewport #demo-banner{bottom:calc(120px + var(--f1i-safe))!important}
 }
 
@@ -267,4 +267,266 @@ body.ns-on.ns-inmersivo #viewport.spread-view{
 body.ns-on.ns-inmersivo #viewport #canvas-container,
 body.ns-on.ns-inmersivo #viewport.spread-view #canvas-container{
   top:0!important;inset:0!important;height:100%!important;min-height:0!important;
+}
+
+
+/* ===== boceto t532u: barras de abajo sin empalme, más chicas y de vidrio oscuro.
+   Solo toca el chrome inferior en móvil vertical. No cambia el 3D ni las tiras de
+   arriba. La tira de vistas pasa a position:fixed (mismo origen que la píldora)
+   para no depender del alto 100dvh del lienzo cuando el navegador muestra su
+   barra de dirección. */
+@media (max-width:760px) and (orientation:portrait){
+  :root{
+    --f1b-safe:env(safe-area-inset-bottom,0px);
+    --f1b-inset:10px;
+    --f1b-gap:8px;
+    --f1b-tab-h:44px;
+    --f1b-views-h:32px;
+    --f1b-bottom:calc(var(--f1b-inset) + var(--f1b-safe));
+    --f1b-views-bottom:calc(var(--f1b-bottom) + var(--f1b-tab-h) + var(--f1b-gap));
+    --f1b-stack:calc(var(--f1b-views-bottom) + var(--f1b-views-h));
+    --f1b-glass:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.03)),rgba(14,17,24,.84);
+    --f1b-line:rgba(188,217,236,.30);
+    --f1b-shine:inset 0 1px 0 rgba(255,255,255,.16);
+  }
+
+  /* Píldora principal: fija al viewport visible, más baja y compacta */
+  body.ns-on .ns-tabbar{
+    position:fixed;
+    z-index:35;
+    left:50%;
+    transform:translateX(-50%);
+    bottom:var(--f1b-bottom) !important;
+    width:min(236px,62%);
+    height:var(--f1b-tab-h) !important;
+    display:flex;
+    align-items:stretch;
+    gap:2px;
+    padding:3px 4px;
+    box-sizing:border-box;
+    border-radius:999px;
+    background:var(--f1b-glass);
+    border:1px solid var(--f1b-line);
+    border-top-color:rgba(255,255,255,.28);
+    box-shadow:0 8px 22px rgba(0,0,0,.38),var(--f1b-shine);
+    backdrop-filter:blur(22px) saturate(1.35);
+    -webkit-backdrop-filter:blur(22px) saturate(1.35);
+  }
+  body.ns-on .ns-tab{
+    gap:2px;
+  }
+  body.ns-on .ns-tab .ns-ti{width:16px;height:16px}
+  body.ns-on .ns-tab svg{width:16px;height:16px;stroke-width:1.75}
+  body.ns-on .ns-tab .ns-tl{font-size:9px;letter-spacing:.15px}
+
+  /* Tira de vistas: fija, encima de la píldora, con hueco de 8 px */
+  body.ns-on #canvas-container #vista-toolbar.vista-toolbar,
+  body.ns-on #viewport #canvas-container #vista-toolbar.vista-toolbar{
+    position:fixed !important;
+    left:10px !important;
+    right:10px !important;
+    width:auto !important;
+    max-width:370px !important;
+    margin:0 auto !important;
+    transform:none !important;
+    bottom:var(--f1b-views-bottom) !important;
+    height:var(--f1b-views-h) !important;
+    padding:2px 3px !important;
+    gap:2px !important;
+    background:var(--f1b-glass);
+    border:1px solid var(--f1b-line);
+    border-top-color:rgba(255,255,255,.28);
+    border-radius:999px;
+    box-shadow:0 8px 22px rgba(0,0,0,.38),var(--f1b-shine);
+    backdrop-filter:blur(22px) saturate(1.35);
+    -webkit-backdrop-filter:blur(22px) saturate(1.35);
+    z-index:34;
+  }
+  body.ns-on #canvas-container #vista-toolbar #view-modes,
+  body.ns-on #canvas-container #vista-toolbar #view-modes.views-bar.views-pill{
+    height:28px !important;
+  }
+  body.ns-on #canvas-container #vista-toolbar #view-modes button,
+  body.ns-on #canvas-container #vista-toolbar #view-modes #vidrios-toggle{
+    height:28px !important;
+    min-height:28px !important;
+    padding:0 6px !important;
+    font:500 9.5px/1 Inter,system-ui,sans-serif !important;
+    gap:4px !important;
+  }
+  body.ns-on #canvas-container #vista-toolbar .ns-cams-toggle{
+    flex-basis:28px;
+    width:28px;
+    height:28px;
+    min-width:28px;
+  }
+  body.ns-on #canvas-container #vista-toolbar .ns-cams-toggle svg{width:15px;height:15px}
+  body.ns-on #canvas-container #vista-toolbar.cams-open .controls{
+    height:36px !important;
+    padding:3px 5px !important;
+    background:var(--f1b-glass) !important;
+    border-color:var(--f1b-line);
+  }
+  body.ns-on #canvas-container #vista-toolbar.cams-open .controls button{
+    height:28px !important;
+    min-height:28px !important;
+    min-width:32px !important;
+    font:500 11px/1 Inter,system-ui,sans-serif !important;
+  }
+
+  @media (max-width:374px){
+    body.ns-on #canvas-container #vista-toolbar #view-modes button,
+    body.ns-on #canvas-container #vista-toolbar #view-modes #vidrios-toggle{
+      padding:0 3px !important;
+      font-size:9px !important;
+    }
+  }
+
+  body.ns-on #viewport #demo-banner{bottom:calc(var(--f1b-stack) + 10px) !important}
+
+  /* Las mismas reglas cuando la tira vive junto a la píldora (fuera del lienzo). */
+  body.ns-on #vista-toolbar.vista-toolbar{
+    position:fixed !important;
+    left:10px !important;
+    right:10px !important;
+    width:auto !important;
+    max-width:370px !important;
+    margin:0 auto !important;
+    transform:none !important;
+    bottom:var(--f1b-views-bottom) !important;
+    height:var(--f1b-views-h) !important;
+    padding:2px 3px !important;
+    gap:2px !important;
+    background:var(--f1b-glass);
+    border:1px solid var(--f1b-line);
+    border-top-color:rgba(255,255,255,.28);
+    border-radius:999px;
+    box-shadow:0 8px 22px rgba(0,0,0,.38),var(--f1b-shine);
+    backdrop-filter:blur(22px) saturate(1.35);
+    -webkit-backdrop-filter:blur(22px) saturate(1.35);
+    z-index:34;
+    display:flex;
+    flex-direction:row;
+    align-items:center;
+    pointer-events:auto;
+  }
+  body.ns-on #vista-toolbar #view-modes,
+  body.ns-on #vista-toolbar #view-modes.views-bar.views-pill{
+    height:28px !important;
+    flex:1 1 auto;
+    min-width:0;
+    background:transparent !important;
+    border:0 !important;
+    box-shadow:none !important;
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
+  }
+  body.ns-on #vista-toolbar #view-modes button,
+  body.ns-on #vista-toolbar #view-modes #vidrios-toggle{
+    height:28px !important;
+    min-height:28px !important;
+    padding:0 6px !important;
+    font:500 9.5px/1 Inter,system-ui,sans-serif !important;
+    gap:4px !important;
+  }
+  body.ns-on #vista-toolbar .ns-cams-toggle,
+  body.ns-on #canvas-container #vista-toolbar .ns-cams-toggle{
+    display:inline-flex!important;
+    align-items:center;justify-content:center;
+    flex:0 0 28px;flex-basis:28px;width:28px;height:28px;min-width:28px;
+    padding:0;margin:0;border:0;border-radius:50%;
+    background:transparent;color:#bcd9ec;position:relative;
+  }
+  body.ns-on #vista-toolbar .ns-cams-toggle svg{width:15px;height:15px}
+  body.ns-on #vista-toolbar.cams-open .controls{
+    height:36px !important;padding:3px 5px !important;
+    background:var(--f1b-glass) !important;border-color:var(--f1b-line);
+  }
+  body.ns-on #vista-toolbar.cams-open .controls button{
+    height:28px !important;min-height:28px !important;min-width:32px !important;
+    font:500 11px/1 Inter,system-ui,sans-serif !important;
+  }
+  @media (max-width:374px){
+    body.ns-on #vista-toolbar #view-modes button,
+    body.ns-on #vista-toolbar #view-modes #vidrios-toggle{
+      padding:0 3px !important;font-size:9px !important;
+    }
+  }
+
+  /* Completa las reglas f1i que quedaron atadas a #canvas-container. */
+  body.ns-on #vista-toolbar #view-modes .views-label,
+  body.ns-on #vista-toolbar .gesture{display:none!important}
+  body.ns-on #vista-toolbar .controls,
+  body.ns-on #vista-toolbar.vista-toolbar .controls{display:none!important}
+  body.ns-on #vista-toolbar.cams-open .controls,
+  body.ns-on #vista-toolbar.vista-toolbar.cams-open .controls{
+    display:flex!important;
+    position:absolute!important;
+    left:50%!important;
+    right:auto!important;
+    bottom:calc(100% + 8px)!important;
+    top:auto!important;
+    transform:translateX(-50%)!important;
+    height:36px;
+    padding:3px 5px!important;
+    gap:4px!important;
+    align-items:center;
+    flex-wrap:nowrap;
+    white-space:nowrap;
+    background:var(--f1b-glass)!important;
+    border:1px solid var(--f1b-line);
+    border-radius:999px;
+    box-shadow:0 8px 22px rgba(0,0,0,.38);
+    backdrop-filter:blur(22px) saturate(1.35);
+    -webkit-backdrop-filter:blur(22px) saturate(1.35);
+  }
+  body.ns-on #vista-toolbar #view-modes button[aria-pressed=true]{
+    background:rgba(188,217,236,.18)!important;
+    color:#bcd9ec!important;
+    border:0!important;
+  }
+  body.ns-on #vista-toolbar #view-modes button{
+    flex:none;
+    border-radius:999px!important;
+    border:0!important;
+    background:transparent!important;
+    color:#c5d0dc!important;
+    white-space:nowrap;
+  }
+  body.ns-on #vista-toolbar #view-modes{
+    display:flex!important;
+    flex-direction:row!important;
+    flex-wrap:nowrap!important;
+    align-items:center;
+    overflow-x:auto;
+    overflow-y:hidden;
+    scrollbar-width:none;
+    padding:0!important;
+    gap:2px!important;
+  }
+  body.ns-on #vista-toolbar #view-modes::-webkit-scrollbar{display:none}
+  body.ns-on #vista-toolbar{overflow:visible}
+
+  /* #view-modes es position:absolute en style.css; hay que devolverlo al flujo
+     para que la brújula quede a la derecha y no encima de Edificio cerrado. */
+  body.ns-on #vista-toolbar #view-modes,
+  body.ns-on #vista-toolbar #view-modes.views-bar.views-pill{
+    position:relative !important;
+    left:auto !important;
+    right:auto !important;
+    top:auto !important;
+    bottom:auto !important;
+    transform:none !important;
+    order:1;
+    flex:1 1 auto;
+    min-width:0;
+    width:auto !important;
+    max-width:none !important;
+  }
+  body.ns-on #vista-toolbar .ns-cams-toggle{order:2}
+  body.ns-on #vista-toolbar #view-modes button,
+  body.ns-on #vista-toolbar #view-modes #vidrios-toggle{
+    display:inline-flex !important;
+    align-items:center;
+  }
 }

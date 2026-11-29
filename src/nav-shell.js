@@ -366,6 +366,21 @@ export function mountNavShell() {
       vt.classList.remove('cams-open'); camBtn.setAttribute('aria-expanded', 'false');
     }, true);
   }
+
+  /* boceto t532u: saca la tira de vistas del lienzo para que position:fixed
+     use el mismo origen que la píldora (el viewport), no un ancestro del 3D. */
+  if (vt && tabbar) {
+    const vtHome = vt.parentElement;
+    const mqBars = window.matchMedia('(max-width:760px) and (orientation: portrait)');
+    const syncVistaToolbarHost = () => {
+      if (mqBars.matches) {
+        if (vt.parentElement !== tabbar.parentElement) tabbar.insertAdjacentElement('beforebegin', vt);
+      } else if (vtHome && vt.parentElement !== vtHome) vtHome.appendChild(vt);
+    };
+    syncVistaToolbarHost();
+    if (mqBars.addEventListener) mqBars.addEventListener('change', syncVistaToolbarHost);
+    else mqBars.addListener(syncVistaToolbarHost);
+  }
   const alternarMenu = opener => { if (state.abierto) { navStack.length = 0; sheets.close('nav'); } else { navStack.length = 0; sheets.closeAll('nav'); abrirMenu(opener); } };
   tabMenu.addEventListener('click', () => alternarMenu(tabMenu));
   for (const el of [drawer, rail, hubEl, inicioEl, fab, salir, luzBtn, tabbar]) stopper(el);
