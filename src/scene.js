@@ -10,14 +10,19 @@ import {mountFloorLabels} from './floor-labels.js';
 import {createMovement,segmentClear,planRoute,BODY_RADIUS,PERSONAL_SPACE} from './movement.js';
 import {attachDeskProps} from './desk-props.js';
 import {createEntorno} from './entorno2.js';
+import {tintaRosaPlate,furnishTintaRosa,LUZ_SALA} from './tinta-rosa-piso.js';
 import {ENTORNO_KIND,entornoParam,entornoQualityFor,entornoVisibleFor,shadowBoxFor,fogFor,createFrameWatch} from './entorno-config.js';
 
 export function createOffice(container,onBot,onAssets=()=>{},onAgenda=()=>{},onFloor=()=>{},onArchivero=()=>{}){
  const scene=new THREE.Scene();
- const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;container.appendChild(renderer.domElement);
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));const phone=typeof matchMedia==='function'&&matchMedia('(max-width:760px)').matches;const PR_REST=Math.min(devicePixelRatio,1.6),PR_MOVE=Math.min(devicePixelRatio,1.0);let prNow=PR_REST;function setPR(v){if(Math.abs(v-prNow)<.01)return;prNow=v;renderer.setPixelRatio(v);}renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;container.appendChild(renderer.domElement);
  const pmrem=new THREE.PMREMGenerator(renderer);const roomEnvironment=new RoomEnvironment();scene.environment=pmrem.fromScene(roomEnvironment,.04).texture;scene.environmentIntensity=.25;roomEnvironment.dispose();pmrem.dispose();
  let camera=new THREE.PerspectiveCamera(35,1,.1,1200);camera.position.set(40,30,43);
  const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,7,0);controls.enableDamping=true;controls.minDistance=12;controls.maxDistance=700;controls.maxPolarAngle=Math.PI*.48;
+ // s21: la cámara no puede bajar del suelo (Rob t457u: al arrastrar hacia abajo se iba debajo y la ciudad desaparecía).
+ const CAM_MIN_Y=2;
+ function clampViewToGround(){if(camera.position.y<CAM_MIN_Y){const lift=CAM_MIN_Y-camera.position.y;camera.position.y+=lift;controls.target.y+=lift;}if(controls.target.y<CAM_MIN_Y)controls.target.y=CAM_MIN_Y;}
+ function updateControls(){controls.update();clampViewToGround();}
  const ambient=new THREE.HemisphereLight(0xd7e0e7,0x655746,.65);scene.add(ambient);const sun=new THREE.DirectionalLight(0xffc78e,1.6);sun.position.set(-18,30,23);sun.castShadow=true;const shadowSize=matchMedia('(max-width:760px)').matches?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);Object.assign(sun.shadow.camera,{left:-34,right:34,top:35,bottom:-30,far:100});sun.shadow.normalBias=.035;scene.add(sun);const fill=new THREE.DirectionalLight(0xaecbe3,.4);fill.position.set(20,20,-12);scene.add(fill);
  const {M,mat,box,cyl,sphere,group,plant,tree,chair,screen,lamp,desk,archivero,besideDesk,sofa,rug,coffeeTable,library,roundTable,partition,pendant,mic,label,batch}=createFurnishings();
  // s17: entorno decorativo (fusión distrito + costa San Junipero, sin letrero). Solo en Edificio cerrado; no entra en el picking.
@@ -95,8 +100,11 @@ const movement=createMovement();
  const positions={ted:[-5,1.8],ceo:[-7,-3.2],luna:[1,3.5],emiliano:[5,-3.4],julian:[5,-3.3],ines:[3,3],libro:[-8,-3], 'tr-editor':[-4,3],mateo:[-5,-2.4],'tr-cm':[-8,4],vale:[5.5,5.4],director:[-6,-4],apps:[-8,-3.4],luca:[-3,-3.4],tadeo:[-2,5],rulo:[4.6,-4.6]};
  for(let n=0;n<floors.length;n++){
   const g=new THREE.Group();g.userData.floorId=n;g.position.y=n*4.6;scene.add(g);floorGroups.push(g);
-  for(const x of [-6,5]){const warm=new THREE.PointLight(0xffc17c,65,14,2);warm.position.set(x,3.7,-2);g.add(warm);interiorLights.push(warm);}
-  box(g,0,0,0,26,.28,18,M.steel);box(g,-1.5,.19,0,22.5,.1,17.6,M.oak);box(g,11,.19,0,3.6,.1,17.6,M.stone);
+  // Piso 04 Tinta Rosa (remodelación mezcla, t476u): texturas y luces rosas; las pruebas de node quitan el import y usan lo de siempre.
+  const trRosa=n===4&&typeof furnishTintaRosa==='function';const plate=trRosa?tintaRosaPlate(M):{oak:M.oak,ivory:M.ivory,stone:M.stone};
+  for(const x of [-6,5]){const warm=new THREE.PointLight(0xffc17c,65,14,2);if(trRosa)warm.color.set(0xffa8c8);warm.position.set(x,3.7,-2);g.add(warm);interiorLights.push(warm);}
+  if(trRosa){const sala=new THREE.PointLight(LUZ_SALA.color,65,LUZ_SALA.distance,2);sala.position.set(LUZ_SALA.x,LUZ_SALA.y,LUZ_SALA.z);g.add(sala);interiorLights.push(sala);}
+  box(g,0,0,0,26,.28,18,M.steel);box(g,-1.5,.19,0,22.5,.1,17.6,plate.oak);box(g,11,.19,0,3.6,.1,17.6,plate.stone);
   const structure=new THREE.Group();g.add(structure);structures.push(structure);
   // Exterior skeleton: slender charcoal uprights and full-height glass.
   // s19 (Rob t435u/t437u): corner posts + top beams live in their own group so Separación amplia / Plantas can drop them without glass.
@@ -143,9 +151,8 @@ const movement=createMovement();
   }
   for(const x of [-12.9,12.9])for(let z=-7.3;z<9;z+=3.6){box(facade,x,2.35,z,.025,4.05,3.54,M.glass);box(facade,x,2.35,z-1.8,.07,4.2,.05,M.steel);}
   // Rear material wall, warm oak ribs, floating wayfinding.
-  box(g,-1.7,1.9,-8.75,22.2,3.4,.15,M.ivory);for(let i=0;i<23;i++)box(g,4.5+i*.2,1.9,-8.62,.075,3.5,.12,M.oak);
-  label(g,`${String(n).padStart(2,'0')} / ${floors[n].name.toUpperCase()}`,-1,3.35,-8.64,5.2);
-  // Exterior glass elevator, separate from the floor programs, and open side stair.
+  box(g,-1.7,1.9,-8.75,22.2,3.4,.15,plate.ivory);for(let i=0;i<23;i++)box(g,4.5+i*.2,1.9,-8.62,.075,3.5,.12,plate.oak);
+   // Exterior glass elevator, separate from the floor programs, and open side stair.
   for(const x of [13.4,15.8])for(const z of [1.2,3.8])box(g,x,2.2,z,.08,4.4,.08,M.steel);
   box(g,14.6,.3,2.5,2.5,.12,2.7,M.oak);box(g,14.6,2.3,3.8,2.4,4.3,.025,M.glass);box(g,15.8,2.3,2.5,.025,4.3,2.6,M.glass);box(g,14.6,4.35,2.5,2.4,.06,2.6,M.gold);box(g,13.15,.2,2.5,.8,.12,2.1,M.stone);label(g,String(n).padStart(2,'0'),14.6,3.7,3.85,.7);
   for(let s=0;s<17;s++){box(g,11.15,.39+s*.26,-7.5+s*.45,2.5,.12,.47,M.oak);box(g,12.46,1.07+s*.26,-7.5+s*.45,.04,1.4,.04,M.gold);box(g,11.15,.45+s*.26,-7.28+s*.45,2.35,.025,.03,M.glow);}const rail=box(g,12.46,3.15,-3.9,.055,.055,8.32,M.gold);rail.rotation.x=-.524;
@@ -211,6 +218,8 @@ const movement=createMovement();
    chair(g,-7.2,-4.2,Math.PI*.15);label(g,'SET',-6.2,3.5,-8.26,1.6);
    // Escritorio de redes and sala de edición (existing double desks).
    desk(g,-8.2,5.8,0,true);desk(g,-2.2,5.8,0,true);besideDesk(g,-2.2,5.8,0,1,'vale');archivero(g,8.45,-0.75,0,'rulo');plant(g,-10.4,7.2,.8);
+  }else if(n===4&&trRosa){
+   furnishTintaRosa({g,M,mat,box,cyl,sphere,chair,lamp,desk,besideDesk,partition,sofa,coffeeTable,pendant});
   }else if(n===4){
    // Editorial atelier: pin-up wall, shared creative table, image review and editing stations.
    box(g,-6,2.25,-8.56,10,1.7,.08,M.oak);for(let i=0;i<12;i++){const x=-10.4+(i%6)*1.75,y=1.85+Math.floor(i/6)*.8;box(g,x,y,-8.49,1.5,.65,.02,mat('art'+i,[0x829e9f,0xba9980,0x6c7b72,0xb3b6a0,0xc7b48c,0x8b899c][i%6]));box(g,x-.2,y-.1,-8.47,.8,.05,.01,M.ivory);}
@@ -278,7 +287,7 @@ const movement=createMovement();
  // Integrated parapet crown — same outer footprint as facade glass (z=8.9 / x=±12.9).
  // Sits ON the roof slab as the building's own parapet; no floating overhang box.
  const fasciaMat=mat('fascia-black',0x050607,.4,.14);
- const parapetH=1.95; // taller so rooftop gear reads as behind parapet
+ const parapetH=2.28; // f1t: era 1.95 (+0.33, +16.9%) para aire arriba/abajo del letrero, sin destapar equipos
  // Front: outer face EXACTLY at glass plane z=8.9; depth inward only (~0.36)
  box(roof,0,parapetH/2,8.9-0.18,25.8,parapetH,.36,fasciaMat);
  // Coping flush with outer face (very slight top lip, not overhanging mass)
@@ -292,52 +301,151 @@ const movement=createMovement();
  box(roof,12.9-0.22,parapetH+.06,0,.44,.12,17.7,fasciaMat);
  // Vertical mullions continue from facade UP into parapet (column continuity)
  for(let x=-11.3;x<12.8;x+=3.2)box(roof,x-1.6,parapetH/2,8.9-.04,.07,parapetH+.08,.1,M.steel);
- // Strong golden LED under crown (REF halo) — MeshBasic so it reads on phone
- const ledCrown=new THREE.MeshBasicMaterial({color:0xffb040,toneMapped:false});
- box(roof,0,.05,8.9+.04,25.6,.2,.2,ledCrown);
- box(roof,0,.14,8.9-.06,25.2,.08,.1,ledCrown);
- box(roof,-12.9-.05,.05,0,.2,.2,17.2,ledCrown);
- box(roof,12.9+.05,.05,0,.2,.2,17.2,ledCrown);
- // D9 (Rob 13/11, R07): roof crown letters removed; black fascia and gold LED stay. Kept behind a flag for rollback.
- const CROWN_LETTERS=false;
- if(CROWN_LETTERS)(function(){
-  const W=4096,H=1024;
-  const c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
+ // f1t: letrero «SJ | San Junipero» + neón violeta (aprobado en capturas 137–139).
+ // Sustituye el LED dorado. Núcleo casi blanco-lila, halo que se derrama un poco
+ // sobre el vidrio. Sin bloom de postproceso ni luces puntuales.
+ const neonCore=new THREE.MeshBasicMaterial({color:0xfff8ff,toneMapped:false});
+ const neonInner=new THREE.MeshBasicMaterial({color:0xf6e4ff,toneMapped:false,transparent:true,opacity:.96,depthWrite:false});
+ const neonGlow=new THREE.MeshBasicMaterial({color:0xea78ff,toneMapped:false,transparent:true,opacity:.94,depthWrite:false});
+ const neonHalo=new THREE.MeshBasicMaterial({color:0xcc55ff,toneMapped:false,transparent:true,opacity:.58,depthWrite:false});
+ const neonSpill=new THREE.MeshBasicMaterial({color:0xd468ff,toneMapped:false,transparent:true,opacity:.38,depthWrite:false});
+ box(roof,0,-0.12,8.9+.20,25.5,.32,.24,neonSpill);
+ box(roof,0,.07,8.9+.15,25.78,.34,.36,neonHalo);
+ box(roof,0,.055,8.9+.10,25.7,.22,.24,neonGlow);
+ box(roof,0,.05,8.9+.07,25.62,.14,.14,neonInner);
+ box(roof,0,.045,8.9+.05,25.55,.08,.08,neonCore);
+ box(roof,-12.9-.20,-0.12,0,.24,.32,17.25,neonSpill);
+ box(roof,-12.9-.15,.07,0,.36,.34,17.38,neonHalo);
+ box(roof,-12.9-.10,.055,0,.24,.22,17.3,neonGlow);
+ box(roof,-12.9-.07,.05,0,.14,.14,17.2,neonInner);
+ box(roof,-12.9-.05,.045,0,.08,.08,17.16,neonCore);
+ box(roof,12.9+.20,-0.12,0,.24,.32,17.25,neonSpill);
+ box(roof,12.9+.15,.07,0,.36,.34,17.38,neonHalo);
+ box(roof,12.9+.10,.055,0,.24,.22,17.3,neonGlow);
+ box(roof,12.9+.07,.05,0,.14,.14,17.2,neonInner);
+ box(roof,12.9+.05,.045,0,.08,.08,17.16,neonCore);
+ const crownNeon={core:neonCore,inner:neonInner,glow:neonGlow,halo:neonHalo,spill:neonSpill};
+ let crownSignTex=null,crownSignPaint=null,crownIsNight=true;
+ const CROWN_FONT='SJSignSerif, "Playfair Display", Georgia, "Times New Roman", serif';
+ const SIGN_PLANE_W=24.8, SIGN_PLANE_H=parapetH*0.96;
+ const SIGN_TEX_MAX_W=Math.min(4096,renderer.capabilities?.maxTextureSize||4096); // f1u: 4096 cabe en la mayoría de celulares (MAX_TEXTURE_SIZE); se respeta la proporción del plano
+ function paintCrownSign(ctx,W,H,isNight){
   ctx.clearRect(0,0,W,H);
-  ctx.fillStyle='#ffffff';ctx.textBaseline='middle';ctx.textAlign='left';
-  // Soft halo once, then crisp fill (avoid phone bloom mush)
-  const paint=(fn)=>{ctx.shadowColor='rgba(255,255,255,.55)';ctx.shadowBlur=18;fn();ctx.shadowBlur=0;fn();};
-  paint(()=>{ctx.font='900 700px Georgia,"Times New Roman",serif';ctx.fillText('SJ',50,H*0.5);});
-  ctx.fillRect(880,60,20,H-120);
-  paint(()=>{ctx.font='900 360px Inter,system-ui,Arial,sans-serif';ctx.fillText('SAN JUNÍPERO',960,H*0.34);});
-  ctx.font='800 250px Inter,system-ui,Arial,sans-serif';
-  const label='TOWER';
-  const metrics=ctx.measureText?.(label);
-  const tw=(metrics&&Number.isFinite(metrics.width))?metrics.width:820;
-  const tx=960, ty=H*0.72, lineW=280, gap=48;
-  ctx.fillRect(tx,ty-12,lineW,18);
-  paint(()=>{ctx.fillText(label,tx+lineW+gap,ty);});
-  ctx.fillRect(tx+lineW+gap+tw+gap,ty-12,lineW,18);
+  const sj='SJ', name='San Junipero';
+  ctx.textAlign='left';
+  ctx.textBaseline='alphabetic';
+  if(ctx.letterSpacing!==undefined)ctx.letterSpacing='0px';
+  const probe=200;
+  ctx.font='500 '+probe+'px '+CROWN_FONT;
+  const mS=ctx.measureText?.('S')||{}, mJ=ctx.measureText?.('J')||{}, mP=ctx.measureText?.('p')||{};
+  const capRatio=(mS.actualBoundingBoxAscent||probe*0.70)/probe;
+  const descRatio=Math.max(mJ.actualBoundingBoxDescent||0,mP.actualBoundingBoxDescent||0,probe*0.26)/probe;
+  const capWorld=1.95*0.96*0.60*1.12;
+  const capPx=(capWorld/SIGN_PLANE_H)*H;
+  const size=Math.round(capPx/capRatio);
+  ctx.font='500 '+size+'px '+CROWN_FONT;
+  const cap=size*capRatio, desc=size*descRatio, glyph=cap+desc;
+  const left=Math.round(W*0.17);
+  const gap=size*0.40, barW=Math.max(6,size*0.028);
+  const sjW=(ctx.measureText?.(sj)||{}).width||size*1.4;
+  const neonReserve=Math.round(H*0.09);
+  const signTop=parapetH/2+.02+SIGN_PLANE_H/2;
+  const copingTop=parapetH+.06+.06;
+  const extraTop=Math.max(0,copingTop-signTop);
+  const copePx=Math.round(H*(extraTop/SIGN_PLANE_H));
+  const rest=H-glyph-neonReserve;
+  const air=Math.max(0,Math.round((rest-copePx)/2));
+  const glyphTop=air;
+  const baseline=Math.round(glyphTop+cap);
+  const barX=left+sjW+gap;
+  const barTop=baseline-cap*0.98, barH=cap*0.96;
+  const nameX=barX+barW+gap;
+  const blurK=H/1024;
+  const glow=(color,blur,fn)=>{ctx.save();ctx.shadowColor=color;ctx.shadowBlur=blur*blurK;fn();ctx.restore();fn();};
+  ctx.fillStyle=isNight?'#c45cff':'#b080d4';
+  glow(isNight?'rgba(200,40,255,.95)':'rgba(150,60,200,.42)',isNight?42:16,()=>ctx.fillText(sj,left,baseline));
+  ctx.fillStyle=isNight?'#e2a8ff':'#d0b0e8';
+  ctx.fillText(sj,left,baseline);
+  ctx.fillStyle=isNight?'#f7f9ff':'#eef2f8';
+  glow(isNight?'rgba(230,240,255,.55)':'rgba(220,230,245,.28)',isNight?18:8,()=>ctx.fillRect(barX,barTop,barW,barH));
+  ctx.fillRect(barX,barTop,barW,barH);
+  ctx.fillStyle=isNight?'#f3f6ff':'#eef2f8';
+  glow(isNight?'rgba(200,216,255,.62)':'rgba(190,205,230,.32)',isNight?28:12,()=>ctx.fillText(name,nameX,baseline));
+  ctx.fillStyle=isNight?'#f8fbff':'#f5f7fb';
+  ctx.fillText(name,nameX,baseline);
+ }
+ const CROWN_LETTERS=true;
+ if(CROWN_LETTERS)(function(){
+  let H=1024, W=Math.max(2048,Math.round(H*(SIGN_PLANE_W/SIGN_PLANE_H)));
+  if(W>SIGN_TEX_MAX_W){W=SIGN_TEX_MAX_W;H=Math.max(256,Math.round(W*(SIGN_PLANE_H/SIGN_PLANE_W)));}
+  const c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
+  paintCrownSign(ctx,W,H,true);
   const tex=new THREE.CanvasTexture(c);
   tex.colorSpace=THREE.SRGBColorSpace;
-  tex.anisotropy=renderer.capabilities?.getMaxAnisotropy?.()||16;
+  const phone=typeof matchMedia==='function'&&matchMedia('(max-width:760px)').matches;
+  tex.anisotropy=Math.min(phone?4:8,renderer.capabilities?.getMaxAnisotropy?.()||1);
   tex.generateMipmaps=true;
   tex.minFilter=THREE.LinearMipmapLinearFilter;
   tex.magFilter=THREE.LinearFilter;
   tex.needsUpdate=true;
   const sign=new THREE.Mesh(
-    new THREE.PlaneGeometry(24.8,parapetH*0.96),
+    new THREE.PlaneGeometry(SIGN_PLANE_W,SIGN_PLANE_H),
     new THREE.MeshBasicMaterial({map:tex,transparent:true,toneMapped:false,depthWrite:false,color:0xffffff})
   );
+  // Solo la cara frontal de la fascia (no techo ni costados).
   sign.position.set(0,parapetH/2+.02,8.9+.06);roof.add(sign);
+  crownSignTex=tex;
+  crownSignPaint=(isNight)=>{paintCrownSign(ctx,W,H,!!isNight);tex.needsUpdate=true;};
+  let fontPaintTo=0;
+  const applyFont=()=>{ // varios avisos de FontFace; un solo repintado
+   if(typeof crownSignPaint!=='function')return;
+   if(fontPaintTo)clearTimeout(fontPaintTo);
+   fontPaintTo=setTimeout(()=>{fontPaintTo=0;crownSignPaint(crownIsNight);},0);
+  };
+  try{
+   if(typeof FontFace!=='undefined'){
+    const face=new FontFace('SJSignSerif','url(./fonts/PlayfairDisplay-VariableFont_wght.ttf)',{weight:'100 900',style:'normal',display:'swap'});
+    face.load().then(f=>{document.fonts.add(f);applyFont();}).catch(()=>{});
+   }
+   document.fonts?.ready?.then?.(applyFont);
+   document.fonts?.load?.('500 512px '+CROWN_FONT)?.then?.(applyFont);
+  }catch{}
  })();
+ function applyCrownLighting(isNight){
+  const night=!!isNight;
+  neonCore.color.set(night?0xfff8ff:0xf0e8f6);
+  neonInner.color.set(night?0xf6e4ff:0xe4cef2);
+  neonInner.opacity=night?.96:.40;
+  neonGlow.color.set(night?0xea78ff:0xb068d8);
+  neonGlow.opacity=night?.94:.36;
+  neonHalo.color.set(night?0xcc55ff:0x8a50c0);
+  neonHalo.opacity=night?.58:.22;
+  neonSpill.color.set(night?0xd468ff:0xa060c8);
+  neonSpill.opacity=night?.38:.10;
+  // Solo se repinta el lienzo al cambiar día/noche. El tween de luz llama esto cada frame.
+  if(night!==crownIsNight && typeof crownSignPaint==='function')crownSignPaint(night);
+  crownIsNight=night;
+ }
+ // Si el celular pierde el contexto WebGL (memoria), pedimos restauración y reenviamos la textura.
+ try{
+  const glCanvas=renderer.domElement;
+  glCanvas.addEventListener('webglcontextlost',ev=>{ev.preventDefault();try{console.warn('[atelier] WebGL context lost');}catch{}});
+  glCanvas.addEventListener('webglcontextrestored',()=>{
+   try{
+    if(crownSignTex)crownSignTex.needsUpdate=true;
+    if(typeof crownSignPaint==='function')crownSignPaint(crownIsNight);
+    if(typeof applyCrownLighting==='function')applyCrownLighting(crownIsNight);
+    renderer.resetGLState?.();
+   }catch(err){try{console.warn('[atelier] WebGL restore failed',err);}catch{}}
+  });
+ }catch{}
 batch(site);const skipBatch=new Set([...facades,...structures]);frames.forEach(f=>skipBatch.add(f));floorGroups.forEach(g=>batch(g,skipBatch));facades.forEach(g=>batch(g));structures.forEach(g=>batch(g));frames.forEach(g=>batch(g));batch(roof);
  let walls=true;let floor=-1,mode='exterior',selected=null,animateBots=false;const target=new THREE.Vector3(0,7,0),desired=camera.position.clone();let moving=false;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const VIEW_ANIM_MS=1050;
  function easeInOutCubic(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
  let camTween=null,floorTween=null,lightTween=null;
  function startCamTween(toPos,toTarget,dur=VIEW_ANIM_MS){
-  if(reduced){camera.position.copy(toPos);controls.target.copy(toTarget);camera.lookAt(toTarget);controls.update();camTween=null;moving=false;return;}
+  if(reduced){camera.position.copy(toPos);controls.target.copy(toTarget);camera.lookAt(toTarget);updateControls();camTween=null;moving=false;return;}
   camTween={t0:performance.now(),dur,fromPos:camera.position.clone(),toPos:toPos.clone(),fromTarget:controls.target.clone(),toTarget:toTarget.clone()};
   moving=true;
  }
@@ -371,7 +479,7 @@ batch(site);const skipBatch=new Set([...facades,...structures]);frames.forEach(f
   camera.updateProjectionMatrix();target.copy(fit.center);desired.copy(fit.position);
   if(!animate||reduced){
    const damping=controls.enableDamping;controls.enableDamping=false;
-   controls.target.copy(target);camera.position.copy(desired);camera.lookAt(target);controls.update();
+   controls.target.copy(target);camera.position.copy(desired);camera.lookAt(target);updateControls();
    controls.enableDamping=damping;camTween=null;moving=false;
   }else{
    startCamTween(desired,target,VIEW_ANIM_MS);
@@ -398,12 +506,12 @@ function syncStackControls(){const stacked=isStackOverview();controls.enableRota
  }
  function flushView(){
   // Paint pins in the same turn as a camera/view change so they never sit one frame behind (t369u / t375u).
-  controls.update();
+  updateControls();
   paintNow();
  }
 
 function syncFrames(){const on=floorFramesVisible({floor,mode,walls});frames.forEach(g=>g.visible=on);}
-function setView(f=-1,{animate=true}={}){floor=f;structures.forEach(g=>g.visible=f<0);facades.forEach(g=>g.visible=walls&&f<0);syncFrames();floorGroups.forEach((g,i)=>g.visible=f<0||i===f);{const st=f<0&&mode==='stacked',sp=f<0&&mode==='spread',sc=sun.shadow.camera,dy=st?34:0;sun.position.set(-18,30+dy,23);sun.target.position.set(0,dy,0);sun.target.updateMatrixWorld();const envOn=!!entorno&&f<0&&mode==='exterior';Object.assign(sc,st?{left:-60,right:60,top:62,bottom:-56,far:170}:sp?{left:-50,right:50,top:52,bottom:-48,far:140}:envOn?shadowBoxFor({entorno:true}):{left:-34,right:34,top:35,bottom:-30,far:100});sc.updateProjectionMatrix();}roof.visible=f<0&&mode==='exterior';site.visible=f<0&&mode==='exterior';if(entorno)entorno.group.visible=entornoVisibleFor(f,mode);syncCeilingWash();stackVy=0;syncStackControls();startFloorTween();fitCamera({animate});if(animate!==false)flushView();}
+function setView(f=-1,{animate=true}={}){floor=f;structures.forEach(g=>g.visible=f<0);facades.forEach(g=>g.visible=walls&&f<0);syncFrames();floorGroups.forEach((g,i)=>g.visible=f<0||i===f);{const st=f<0&&mode==='stacked',sp=f<0&&mode==='spread',sc=sun.shadow.camera,dy=st?34:0;sun.position.set(-18,30+dy,23);sun.target.position.set(0,dy,0);sun.target.updateMatrixWorld();const envOn=!!entorno&&f<0&&mode==='exterior';Object.assign(sc,st?{left:-60,right:60,top:62,bottom:-56,far:170}:sp?{left:-50,right:50,top:52,bottom:-48,far:140}:envOn?shadowBoxFor({entorno:true}):{left:-34,right:34,top:35,bottom:-30,far:100});sc.updateProjectionMatrix();}roof.visible=f<0&&mode==='exterior';site.visible=f<0&&mode==='exterior';if(entorno)entorno.group.visible=entornoVisibleFor(f,mode);syncCeilingWash();stackVy=0;syncStackControls();startFloorTween();fitCamera({animate});if(scene.background)aplicarFondoEscena(scene.background);if(animate!==false)flushView();}
  function setMode(next){if(!VIEW_MODES.includes(next))throw new RangeError('Vista desconocida');mode=next;setView(-1,{animate:true});}
  function setNight(v){
   // Noche = deep night; off = dusk/blue-hour (fachada REF), not bright noon.
@@ -411,9 +519,19 @@ function setView(f=-1,{animate=true}={}){floor=f;structures.forEach(g=>g.visible
    ?{...LIGHTING.night,sunColor:'#9bb7ff',ambientSky:'#7194c4',isNight:true}
    :{...LIGHTING.dusk,background:0xb8c4d2,sunColor:'#ff9a6a',ambientSky:'#8fa3b8',sun:.22,ambient:.42,fill:.35,environment:.1,exposure:1.05,interior:110,isNight:false});
  }
+ function aplicarFondoEscena(background){
+  /* f1m: el mismo color va al fondo, a la niebla y al clearColor (alpha 1).
+     En algunos Android el canvas es transparente (alpha:true) y, si scene.background
+     no pinta, Separación amplia y Plantas mostraban el lavado claro del CSS. */
+  const color=background&&background.isColor?background.clone():new THREE.Color(background??LIGHTING.day.background);
+  scene.background=color;
+  if(typeof renderer.setClearColor==='function')renderer.setClearColor(color,1);
+  if(scene.fog&&scene.fog.color&&typeof scene.fog.color.copy==='function')scene.fog.color.copy(color);
+  return color;
+ }
  function applyLighting(p={}){
   const bg=p.background;
-  scene.background=new THREE.Color(typeof bg==='string'?bg:bg??LIGHTING.day.background);
+  aplicarFondoEscena(typeof bg==='string'||typeof bg==='number'?bg:bg??LIGHTING.day.background);
   if(p.sunColor)sun.color.set(p.sunColor); else sun.color.set(p.isNight?0x9bb7ff:0xffc78e);
   sun.intensity=p.sun??LIGHTING.day.sun;
   ambient.intensity=p.ambient??LIGHTING.day.ambient;
@@ -426,6 +544,7 @@ function setView(f=-1,{animate=true}={}){floor=f;structures.forEach(g=>g.visible
   interiorLights.forEach(l=>l.intensity=ii);
   try{if(globalThis.document?.documentElement)document.documentElement.dataset.theme=p.isNight?'night':'day';}catch{}
   try{entorno?.setNight?.(!!p.isNight);}catch{}
+  try{applyCrownLighting?.(!!p.isNight);}catch{}
  }
  function setLighting(p){
   const dest=p||LIGHTING.day;
@@ -516,7 +635,12 @@ function setView(f=-1,{animate=true}={}){floor=f;structures.forEach(g=>g.visible
    return {visible:true,x,y};
   });
  }
- function tick(){
+ // fluidez (Rob t537u): en celular, Separación amplia y Plantas (sin piso abierto) bajan la carga SIN cambiar cómo se ven en reposo.
+ //  1) La caja de sombras se reutiliza: solo se repinta al cambiar la vista, durante el movimiento de pisos y ~4 veces por segundo si hay avatares caminando.
+ //  2) Mientras el dedo mueve la vista (y 250 ms después) se dibuja a resolución 1.0; en reposo vuelve a la de siempre.
+ //  3) Los avatares se quedan quietos mientras se mueve la vista; en reposo el dibujo va a 30 fps como mucho y, sin avatares animados, solo si algo cambió (o cada 700 ms).
+ let fluidWas=false,fluidMoving=false,fluidDirty=true,fluidActiveAt=-1e9,fluidLast=0,fluidBeat=0,fluidShadowAt=0,fluidSkipDt=0,fluidSig='',fluidView='';
+function tick(){
   requestAnimationFrame(tick);
   const nowMsTick=performance.now();
   const t=nowMsTick/1000,dt=t-lastFrame;lastFrame=t;
@@ -524,18 +648,36 @@ function setView(f=-1,{animate=true}={}){floor=f;structures.forEach(g=>g.visible
   if(entornoWatch&&entorno?.group.visible&&entornoWatch(dt*1000)){entorno.setLowPower();}
   // C7 kept: throttle while a panel is open or right after a UI tap — except during a running view transition (C45) or while the finger is moving the 3D behind a non-modal sheet (Rob t300).
  const busy=uiBusy()&&!userDragging&&!stackDrag&&!((camTween||floorTween||moving)&&!panelOpenNow());
-  const step=Math.min(Math.max(0,dt),0.05);
+  let step=Math.min(Math.max(0,dt),0.05);
   stepStackInertia(step);
   if(floorTween){const u=Math.min(1,(nowMsTick-floorTween.t0)/floorTween.dur),k=reduced?1:easeInOutCubic(u);floorGroups.forEach((g,i)=>{const a=floorTween.from[i],b=floorTween.to[i];g.position.set(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k,a.z+(b.z-a.z)*k);});if(u>=1)floorTween=null;}
   else{floorGroups.forEach((g,i)=>{const p=floorPose(i,mode,floor>=0);g.position.set(p.x,p.y,p.z);});}
   if(camTween){const u=Math.min(1,(nowMsTick-camTween.t0)/camTween.dur),k=reduced?1:easeInOutCubic(u);camera.position.lerpVectors(camTween.fromPos,camTween.toPos,k);controls.target.lerpVectors(camTween.fromTarget,camTween.toTarget,k);camera.lookAt(controls.target);if(u>=1){camTween=null;moving=false;}}
   else if(moving){camera.position.lerp(desired,reduced?1:.12);controls.target.lerp(target,reduced?1:.12);if(camera.position.distanceTo(desired)<.05)moving=false;}
   if(lightTween){const u=Math.min(1,(nowMsTick-lightTween.t0)/lightTween.dur),k=reduced?1:easeInOutCubic(u);const a=lightTween.from,b=lightTween.to;applyLighting({background:lerpHex(a.background,b.background,k),sunColor:lerpHex(a.sunColor,b.sunColor,k),ambientSky:lerpHex(a.ambientSky,b.ambientSky,k),sun:a.sun+(b.sun-a.sun)*k,ambient:a.ambient+(b.ambient-a.ambient)*k,fill:a.fill+(b.fill-a.fill)*k,environment:a.environment+(b.environment-a.environment)*k,exposure:a.exposure+(b.exposure-a.exposure)*k,interior:a.interior+(b.interior-a.interior)*k,isNight:k>.5?b.isNight:a.isNight});if(u>=1)lightTween=null;}
-  floorLabels?.update(projectFloorLabels(),labelPins());
+  const fluidNow=phone&&floor<0&&(mode==='stacked'||mode==='spread');
+  if(fluidNow!==fluidWas){fluidWas=fluidNow;fluidDirty=true;if(!fluidNow){renderer.shadowMap.autoUpdate=true;setPR(PR_REST);fluidMoving=false;fluidSkipDt=0;}}
+  if(fluidNow){
+   const act=!!(floorTween||camTween||moving||lightTween||userDragging||stackDrag||Math.abs(stackVy)>=0.02||stackTouches>0);
+   if(act)fluidActiveAt=nowMsTick;
+   const mv=act||nowMsTick-fluidActiveAt<250;
+   if(fluidMoving&&!mv)fluidDirty=true;
+   fluidMoving=mv;
+   const vs=mode+'|'+floor+'|'+walls;if(vs!==fluidView){fluidView=vs;fluidDirty=true;}
+   setPR(mv?PR_MOVE:PR_REST);
+   renderer.shadowMap.autoUpdate=false;
+   if(!act&&nowMsTick-fluidLast<33){fluidSkipDt+=step;return;}
+   const sig=[camera.position.x,camera.position.y,camera.position.z,controls.target.x,controls.target.y,controls.target.z,camera.zoom||0,camera.aspect||0,renderer.domElement.width,selected||'',floor,mode,walls].map(v=>typeof v==='number'?v.toFixed(3):v).join('|');
+   if(!act&&!animateBots&&!fluidDirty&&sig===fluidSig&&nowMsTick-fluidBeat<700){fluidSkipDt+=step;return;}
+   fluidLast=nowMsTick;fluidBeat=nowMsTick;fluidSig=sig;
+   step=Math.min(step+fluidSkipDt,0.1);fluidSkipDt=0;
+   if(fluidDirty||((floorTween||(!mv&&animateBots&&!busy))&&nowMsTick-fluidShadowAt>(floorTween?120:260))){renderer.shadowMap.needsUpdate=true;fluidShadowAt=nowMsTick;fluidDirty=false;}
+  }
+  if(!fluidNow||busy)floorLabels?.update(projectFloorLabels(),labelPins());
   if(busy){
    if(nowMsTick-lastUiRender>120){
     lastUiRender=nowMsTick;
-    controls.update();
+    updateControls();
     paintNow();
     fpsFrames++;
    }
@@ -543,11 +685,11 @@ function setView(f=-1,{animate=true}={}){floor=f;structures.forEach(g=>g.visible
    return;
   }
   // D17/D21/D25 (Rob t354u): avatars hold their spot while the view/level is changing; walking resumes after the transition.
-  movement.update(step,{reducedMotion:reduced,paused:!!floorTween&&!globalThis.__atelierTestNoPause});
+  movement.update(step,{reducedMotion:reduced,paused:(!!floorTween||(fluidNow&&fluidMoving))&&!globalThis.__atelierTestNoPause});
   const overBudget=performance.now()-nowMsTick>8;
-  if(overBudget){for(const b of botModels){const action=movement.getActivity(b.id);if(action){b.group.position.x=action.position[0];b.group.position.z=action.position[1];b.group.rotation.y=action.angle;}}controls.update();paintNow();fpsFrames++;const nowMs=performance.now();if(nowMs-fpsLast>1000){fpsValue=fpsFrames*1000/(nowMs-fpsLast);fpsFrames=0;fpsLast=nowMs;}return;}
+  if(overBudget){for(const b of botModels){const action=movement.getActivity(b.id);if(action){b.group.position.x=action.position[0];b.group.position.z=action.position[1];b.group.rotation.y=action.angle;}}updateControls();paintNow();fpsFrames++;const nowMs=performance.now();if(nowMs-fpsLast>1000){fpsValue=fpsFrames*1000/(nowMs-fpsLast);fpsFrames=0;fpsLast=nowMs;}return;}
   for(const b of botModels){const action=movement.getActivity(b.id);if(action){b.group.position.x=action.position[0];b.group.position.z=action.position[1];b.group.rotation.y=action.angle;avatars.setActivity?.(b.id,{clip:action.clip,seated:action.seated,expression:action.expression,phase:action.moving?1:0});const support=avatars.getSeatSupport?.(b.id),seatOffset=action.seated&&support?Math.max(0,action.seatHeight-b.base-support.bottomY):0;b.visual.position.y=THREE.MathUtils.lerp(b.visual.position.y,seatOffset,reduced?1:Math.min(1,Math.max(0,Number.isFinite(dt)?dt:0)*7));}b.group.position.y=b.base;b.label.position.y=1.75+b.visual.position.y+(b.id==='ted'?.2:0);b.indicator.position.y=b.label.position.y;b.selection.visible=selected===b.id;b.label.visible=floor>=0||mode!=='exterior'||selected===b.id;}
-  const phoneFar=reduced||(!animateBots)||(container.clientWidth<760&&floor<0&&mode==='exterior'&&camera.position.distanceTo(controls.target)>40);deskProps.setVisible(!phoneFar);avatars.update(t,animateBots?'idle':false,phoneFar);controls.update();paintNow();fpsFrames++;const nowMs=performance.now();if(nowMs-fpsLast>1000){fpsValue=fpsFrames*1000/(nowMs-fpsLast);fpsFrames=0;fpsLast=nowMs;}
+  const phoneFar=reduced||(!animateBots)||(container.clientWidth<760&&floor<0&&mode==='exterior'&&camera.position.distanceTo(controls.target)>40);deskProps.setVisible(!phoneFar);avatars.update(t,animateBots?'idle':false,phoneFar);updateControls();paintNow();fpsFrames++;const nowMs=performance.now();if(nowMs-fpsLast>1000){fpsValue=fpsFrames*1000/(nowMs-fpsLast);fpsFrames=0;fpsLast=nowMs;}
  }
 
  const resize=()=>{camera.aspect=container.clientWidth/container.clientHeight;camera.updateProjectionMatrix();renderer.setSize(container.clientWidth,container.clientHeight);fitCamera({animate:false});};new ResizeObserver(resize).observe(container);resize();const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let down=null;
@@ -606,5 +748,5 @@ renderer.domElement.addEventListener('pointerup',e=>{stackTouches=Math.max(0,sta
  }
  function getViewState(){return {floor,mode,selected};}
  function debugBots(){const v=new THREE.Vector3();return botModels.map(b=>{b.group.getWorldPosition(v);return {id:b.id,x:+v.x.toFixed(3),y:+v.y.toFixed(3),z:+v.z.toFixed(3)};});}
- return {setView,setMode,setExploded(v){setMode(v?'stacked':'exterior');},setWalls(v){walls=Boolean(v);facades.forEach(g=>g.visible=walls&&floor<0);syncFrames();},getOcclusionState(){return entorno?.occlusion?.state?.()||null;},getFrameInfo(){return {walls,mode,floor,frames:frames.length,framesVisible:frames.filter(g=>g.visible).length,facadesVisible:facades.filter(g=>g.visible).length,structuresVisible:structures.filter(g=>g.visible).length};},setNight,setLighting,setStatuses,select(id){selected=id;},focusBot,projectBots,getViewState,debugBots,setDemo(v){movement.setDemo(v);animateBots=Boolean(v)||movement.isLive;},getActivity(id){return movement.getActivity(id);},getMovementStats(){return movement.getStats();},getFps(){return fpsValue;},getCameraInfo(){const d=camera.position.distanceTo(controls.target);return {distance:+d.toFixed(3),min:controls.minDistance,max:controls.maxDistance,zoom:camera.zoom,ortho:!!camera.isOrthographicCamera,azimuth:+controls.getAzimuthalAngle().toFixed(3)};},rotate(d){moving=false;const o=camera.position.clone().sub(controls.target);const before=o.clone();o.applyAxisAngle(new THREE.Vector3(0,1,0),d);if(isStackOverview()){/* C43: back off so the rotated floors fit the phone width (footprint 29×18) */const f=desired.clone().sub(target);const k=v=>{const a=Math.atan2(v.x,v.z)-Math.atan2(f.x,f.z);return Math.max(1,(Math.abs(14.5*Math.cos(a))+Math.abs(9*Math.sin(a)))/14.5);};o.setLength(o.length()/k(before)*k(o));}camera.position.copy(controls.target).add(o);flushView();},zoom(s){moving=false;if(camera.isOrthographicCamera){camera.zoom=THREE.MathUtils.clamp(camera.zoom/s,.35,8);camera.updateProjectionMatrix();flushView();return;}const o=camera.position.clone().sub(controls.target);o.setLength(THREE.MathUtils.clamp(o.length()*s,12,700));camera.position.copy(controls.target).add(o);flushView();},reset(){setView(floor);},get renderer(){return renderer;}};
+ return {setView,setMode,setExploded(v){setMode(v?'stacked':'exterior');},setWalls(v){walls=Boolean(v);facades.forEach(g=>g.visible=walls&&floor<0);syncFrames();},getOcclusionState(){return entorno?.occlusion?.state?.()||null;},getFrameInfo(){return {walls,mode,floor,frames:frames.length,framesVisible:frames.filter(g=>g.visible).length,facadesVisible:facades.filter(g=>g.visible).length,structuresVisible:structures.filter(g=>g.visible).length};},setNight,setLighting,setStatuses,select(id){selected=id;},focusBot,projectBots,getViewState,debugBots,setDemo(v){movement.setDemo(v);animateBots=Boolean(v)||movement.isLive;},getActivity(id){return movement.getActivity(id);},getMovementStats(){return movement.getStats();},getFps(){return fpsValue;},getCameraInfo(){const d=camera.position.distanceTo(controls.target);return {distance:+d.toFixed(3),min:controls.minDistance,max:controls.maxDistance,zoom:camera.zoom,ortho:!!camera.isOrthographicCamera,azimuth:+controls.getAzimuthalAngle().toFixed(3),polar:+controls.getPolarAngle().toFixed(3),camY:+camera.position.y.toFixed(3),targetY:+controls.target.y.toFixed(3),minY:CAM_MIN_Y,maxPolar:controls.maxPolarAngle};},setPolar(phi){moving=false;camTween=null;const off=camera.position.clone().sub(controls.target);const sph=new THREE.Spherical().setFromVector3(off);sph.phi=THREE.MathUtils.clamp(Number(phi),0.05,controls.maxPolarAngle);camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));flushView();},nudgeTargetY(dy){moving=false;camTween=null;camera.position.y+=Number(dy)||0;controls.target.y+=Number(dy)||0;flushView();},rotate(d){moving=false;const o=camera.position.clone().sub(controls.target);const before=o.clone();o.applyAxisAngle(new THREE.Vector3(0,1,0),d);if(isStackOverview()){/* C43: back off so the rotated floors fit the phone width (footprint 29×18) */const f=desired.clone().sub(target);const k=v=>{const a=Math.atan2(v.x,v.z)-Math.atan2(f.x,f.z);return Math.max(1,(Math.abs(14.5*Math.cos(a))+Math.abs(9*Math.sin(a)))/14.5);};o.setLength(o.length()/k(before)*k(o));}camera.position.copy(controls.target).add(o);flushView();},zoom(s){moving=false;if(camera.isOrthographicCamera){camera.zoom=THREE.MathUtils.clamp(camera.zoom/s,.35,8);camera.updateProjectionMatrix();flushView();return;}const o=camera.position.clone().sub(controls.target);o.setLength(THREE.MathUtils.clamp(o.length()*s,12,700));camera.position.copy(controls.target).add(o);flushView();},reset(){setView(floor);},get renderer(){return renderer;}};
 }

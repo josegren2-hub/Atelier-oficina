@@ -1,0 +1,532 @@
+/* Fase 1 · navegación única, Inicio con vidrio, inmersivo. Vidrio, 4 px, acento #bcd9ec; Tinta Rosa #FA069C. */
+.ns-root [hidden],.ns-root[hidden]{display:none!important}
+body.ns-on{--dock-h:0px}
+body.ns-on #dock{display:none!important}
+.ns-root{--acc:#bcd9ec;--tr:#FA069C;--g1:rgba(255,255,255,.13);--g2:rgba(255,255,255,.05);--gb:rgba(255,255,255,.18);font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#f2f6fa}
+.ns-root svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ns-glass,.ns-drawer,.ns-rail,.ns-card,.ns-salir,.ns-inicio .ns-ini-top,.ns-qc{background:linear-gradient(145deg,var(--g1),var(--g2));backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border:1px solid var(--gb);border-top-color:rgba(255,255,255,.3);border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.1)}
+.ns-root button{font:inherit;color:inherit;cursor:pointer}
+body.ns-on .chrome-primary{overflow:visible;align-items:center}
+header .ns-fab,.ns-fab{position:relative;z-index:2;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;display:grid;place-items:center;flex:0 0 auto;border-radius:4px;background:rgba(16,26,39,.74);backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);border:1px solid rgba(188,217,236,.38);border-top-color:rgba(255,255,255,.32);box-shadow:0 4px 14px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.16);color:#eef3f8;cursor:pointer}
+.ns-fab svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;display:block}
+.ns-fab::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+.ns-fab[hidden],.ns-fab .ns-dot[hidden]{display:none!important}
+.ns-ini-acts{display:flex;gap:8px;margin-left:auto;flex:none}.ns-ini-acts .ns-x.ns-back{margin-left:0}
+.ns-x{margin-left:0}
+.ns-fab:focus-visible,.ns-item:focus-visible,.ns-btn:focus-visible,.ns-hub-item:focus-visible,.ns-x:focus-visible,.ns-salir:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ns-dot{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#FA069C;color:#fff;font:800 11px/18px Inter,system-ui,sans-serif;font-style:normal;text-align:center;border:2px solid #131c26;z-index:3;pointer-events:none}
+.ns-scrim{position:fixed;inset:0;z-index:61;background:radial-gradient(circle at 50% 45%,rgba(8,14,24,.34),rgba(5,10,18,.62));backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.ns-drawer{position:fixed;z-index:62;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 24px);overflow:auto;padding:12px;background:rgba(14,17,24,.74);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 46px rgba(0,0,0,.52);transition:transform 200ms cubic-bezier(.22,.8,.26,1),opacity 200ms ease}
+@media (orientation:landscape) and (max-height:500px){.ns-drawer{left:0;right:auto;top:0;bottom:0;width:min(320px,46vw);max-height:none;padding:calc(10px + env(safe-area-inset-top,0px)) 10px 10px max(10px,env(safe-area-inset-left))}}
+@media (min-width:761px) and (min-height:501px){.ns-drawer{left:16px;right:auto;top:auto;bottom:84px;width:300px}}
+.ns-dh{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:10px;border-bottom:1px solid #485a6b}.ns-dh-txt{display:flex;flex-direction:column;gap:2px;min-width:0}.ns-dh-acts{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none}.ns-dh .ns-btn.sm{margin-left:0}
+.ns-eyebrow{font:700 10px/1 Inter,system-ui,sans-serif;letter-spacing:1.6px;color:var(--acc);text-transform:uppercase}
+.ns-dh .ns-s{font:400 11.5px/1.25 Inter,system-ui,sans-serif;color:#b4c9d9}
+.ns-list{display:flex;flex-direction:column;gap:4px}
+.ns-item{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:9px 10px;border:1px solid transparent;background:rgba(255,255,255,.03);border-radius:4px;text-align:left;font-size:14.5px;font-weight:500;position:relative;transition:background 160ms ease,border-color 160ms ease}
+.ns-item:hover{background:rgba(255,255,255,.07)}
+.ns-item.on{background:rgba(42,60,77,.55);border-color:#344250;font-weight:600}
+.ns-item .ns-chev{margin-left:auto;width:15px;height:15px;color:rgba(188,217,236,.55);flex:none}
+.ns-item .ns-chev svg{width:15px;height:15px}
+.ns-badge{margin-left:auto;background:var(--acc);color:#0d1626;font:800 12px/1 Inter,system-ui,sans-serif;font-style:normal;border-radius:10px;padding:3px 8px}
+.ns-item .ns-badge:not([hidden]){margin-left:auto}.ns-item .ns-badge:not([hidden]) + .ns-chev{margin-left:6px}
+.ns-dfoot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #485a6b}.ns-dfoot .ns-btn{flex:none;width:100%;justify-content:center;height:38px;min-height:38px}
+.ns-btn{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-radius:4px;font-weight:600;font-size:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2)}
+.ns-btn.sm{min-height:36px;padding:0 10px}.ns-btn.sm svg{width:16px;height:16px}
+.ns-btn.p{background:var(--acc);color:#0d1626;border-color:var(--acc)}
+.ns-btn.tr{background:linear-gradient(90deg,#FA069C,#e2058d);border-color:#FECEE3;color:#fff}
+.ns-btn[aria-pressed=true]{background:rgba(188,217,236,.24);border-color:var(--acc)}
+.ns-x.ns-back{margin-left:0}
+.ns-x{width:40px;height:40px;display:grid;place-items:center;border-radius:4px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);margin-left:auto;flex:none}
+/* f1e (Rob t494u): color y vidrio del menú como El equipo. No cambia acomodo, tamaños, tipografía ni íconos. */
+.ns-drawer .ns-btn:not(.p):not(.tr),.ns-hub .ns-btn:not(.p):not(.tr),.ns-drawer .ns-x,.ns-hub .ns-x{background:#314c62;border:1px solid #90a9bd}
+.ns-drawer .ns-btn[aria-pressed=true]:not(.p):not(.tr){background:#3c5a73;border:1px solid #90a9bd}
+
+.ns-rail{position:fixed;z-index:60;left:12px;top:50%;transform:translateY(-50%);width:60px;padding:6px;display:flex;flex-direction:column;gap:2px;background:rgba(16,20,32,.62);max-height:calc(100dvh - 140px);overflow:auto}
+.ns-rail .ns-item{justify-content:center;padding:10px 0;min-height:44px}
+.ns-rail .ns-lbl{display:none}
+.ns-rail .ns-badge{position:absolute;top:2px;right:2px;padding:2px 5px;font-size:10px}
+.ns-rail.ns-exp{width:232px}.ns-rail.ns-exp .ns-item{justify-content:flex-start;padding:10px 12px}.ns-rail.ns-exp .ns-lbl{display:inline}
+.ns-rail.ns-exp .ns-badge{position:static}
+.ns-rail-foot{border-top:1px solid rgba(255,255,255,.12);margin-top:4px;padding-top:4px}
+/* Hubs (subsecciones de cada módulo) */
+.ns-hub{position:fixed;z-index:63;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 24px);overflow:auto;padding:14px;background:rgba(14,17,24,.74);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 46px rgba(0,0,0,.52);transition:transform 200ms cubic-bezier(.22,.8,.26,1),opacity 200ms ease}
+@media (min-width:761px) and (min-height:501px){.ns-hub{left:auto;right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:96px;width:min(520px,92vw)}}
+@media (orientation:landscape) and (max-height:500px){.ns-hub{left:auto;right:8px;top:8px;width:min(440px,60vw)}}
+.ns-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #485a6b}.ns-head h2{margin:0;font:600 16px/1.2 Inter,system-ui,sans-serif;color:#f5f9fd}.ns-head p{margin:2px 0 0;color:#b4c9d9;font:400 11.5px/1.25 Inter,system-ui,sans-serif}
+.ns-ic{width:32px;height:32px;border-radius:4px;display:grid;place-items:center;background:rgba(188,217,236,.16);border:1px solid rgba(188,217,236,.35);color:var(--acc);flex:none}
+.ns-ic svg{width:17px;height:17px}
+.ns-hub-list{display:flex;flex-direction:column;gap:8px}
+.ns-hub-item{display:flex;align-items:center;gap:10px;min-height:52px;padding:11px 12px;border-radius:4px;text-align:left;background:rgba(0,0,0,.2);border:1px solid #344250;transition:background 160ms ease,border-color 160ms ease}
+.ns-hub-item span{display:flex;flex-direction:column;gap:2px;flex:1}.ns-hub-item b{font:600 14px/1.2 Inter,system-ui,sans-serif;display:flex;align-items:center;flex-wrap:wrap;gap:6px}.ns-hub-item small{font:400 11.5px/1.3 Inter,system-ui,sans-serif;color:#b4c9d9;margin-top:2px}
+.ns-hub-item .ns-chev{margin-left:auto;width:16px;height:16px;color:var(--acc);flex:none}
+.ns-hub-item .ns-chev svg{width:16px;height:16px}
+.ns-hub-item:hover:not([disabled]){background:rgba(49,76,98,.35)}
+.ns-hub-item[disabled]{opacity:.75;cursor:default}
+.ns-hub-item.ns-tr{background:linear-gradient(135deg,rgba(250,6,156,.22),rgba(254,206,227,.08));border-color:rgba(250,6,156,.58)}
+.ns-tr-pill{display:inline-block;margin-left:0;padding:2px 6px;border-radius:4px;font:700 9.5px/1 Inter,system-ui,sans-serif;letter-spacing:.8px;text-transform:uppercase;background:linear-gradient(90deg,#FECEE3,#FDD6E8);color:#FA069C;font-style:normal}
+.ns-nd{font-style:normal;font-size:11.5px;font-weight:700;color:#c3cdd8;border:1px solid rgba(255,255,255,.22);border-radius:4px;padding:2px 7px;white-space:nowrap}
+/* Inicio */
+.ns-inicio{position:fixed;z-index:59;inset:0;overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(90px + env(safe-area-inset-bottom,0px));background:radial-gradient(120% 80% at 15% 0%,rgba(188,217,236,.16),transparent 55%),radial-gradient(90% 70% at 100% 100%,rgba(250,6,156,.12),transparent 60%),rgba(8,12,24,.55);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2)}
+@media (min-width:761px) and (min-height:501px){.ns-inicio{padding:24px 24px 24px 96px}body[data-nav-modo=expandido] .ns-inicio{padding-left:268px}}
+.ns-ini{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.ns-ini-top{display:flex;align-items:center;gap:12px;padding:12px 14px;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.ns-hello{margin:0;font-size:28px;font-weight:800;letter-spacing:-.01em}.ns-sub{margin:2px 0 0;color:#a9b8c8;font-size:14px}.ns-pink{color:#FECEE3;font-weight:600}
+.ns-qc{display:flex;gap:8px;padding:8px}
+.ns-in{flex:1;display:flex;align-items:center;gap:9px;padding:0 12px;border-radius:4px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.14);min-height:46px}
+.ns-in svg{stroke:var(--acc)}
+.ns-in input{flex:1;min-width:0;background:none;border:0;color:#f2f6fa;font:15px Inter,system-ui,sans-serif;outline:none}
+.ns-in input::placeholder{color:#a9b8c8}
+.ns-note{margin:-4px 2px 0;font-size:12px;color:#93a4b6}
+.ns-grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:761px){.ns-grid{grid-template-columns:repeat(3,1fr)}}
+.ns-card{padding:14px 16px;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.04))}
+.ns-ch{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.ns-ch h3{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#dbe7f1}
+.ns-ch .ns-chip{margin-left:auto}
+.ns-t{margin:0;font-size:16px;font-weight:600}.ns-s{margin:3px 0 0;font-size:13px;color:#a9b8c8}
+.ns-row-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ns-chip{font-size:12px;font-weight:600;border-radius:4px;padding:3px 9px;display:inline-flex;align-items:center;gap:6px;border:1px solid;white-space:nowrap}
+.ns-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.ns-c-ok{color:#bfe8cf;border-color:rgba(130,210,165,.45);background:rgba(90,180,130,.14)}
+.ns-c-wait{color:#f4c9a6;border-color:rgba(240,170,120,.45);background:rgba(240,150,90,.13)}
+.ns-c-mut{color:#c3cdd8;border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.06)}
+.ns-tr{position:relative;border-left:3px solid #FA069C;background:linear-gradient(145deg,rgba(250,6,156,.18),rgba(254,206,227,.05))}
+.ns-tr .ns-ic{background:rgba(250,6,156,.2);border-color:#FECEE3;color:#FDD6E8}
+.ns-caps{list-style:none;margin:0;padding:0}.ns-caps li{display:flex;gap:10px;justify-content:space-between;padding:6px 0;border-top:1px solid rgba(255,255,255,.08);font-size:14px}.ns-caps li:first-child{border-top:0}.ns-caps small{color:#93a4b6;white-space:nowrap}
+/* Inmersivo: oculta la interfaz, deja el 3D y un botón para volver. */
+body.ns-inmersivo header,body.ns-inmersivo .chrome-top,body.ns-inmersivo #vista-toolbar,body.ns-inmersivo aside.team,body.ns-inmersivo aside.navigation,body.ns-inmersivo .scene-title,body.ns-inmersivo #spread-picker,body.ns-inmersivo #floors,body.ns-inmersivo .floor-tabs,body.ns-inmersivo .gesture,body.ns-inmersivo .tr-registro-btn,body.ns-inmersivo .stale-banner{visibility:hidden!important;pointer-events:none!important}
+.ns-salir{position:fixed;z-index:64;right:max(14px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 14px;background:rgba(18,24,38,.62);font-weight:600;font-size:14px}
+/* Aislar de estilos globales (nav{display:flex}, h2 serif, form) */
+.ns-root nav.ns-drawer{display:flex;flex-direction:column;gap:0}
+.ns-root nav.ns-rail{display:flex;flex-direction:column}
+.ns-root .ns-list{display:flex;flex-direction:column;gap:4px}
+.ns-root h2,.ns-root h3,.ns-root p{font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.ns-root .ns-hello{font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.ns-qc{min-width:0}.ns-qc .ns-btn{flex:none}.ns-in{min-width:0}
+body.ns-on #app{padding-bottom:env(safe-area-inset-bottom,0px)!important}
+/* f1d (Rob t489u): 16px recortaba la fila de cámara bajo las vistas. El dock está oculto y el ☰ ya no vive abajo; se conserva el aire de s15 (39px + safe-area) para que ambas filas queden enteras. */
+@media(max-width:760px){body.ns-on #canvas-container #vista-toolbar.vista-toolbar{bottom:calc(39px + env(safe-area-inset-bottom,0px))!important}}
+@media(orientation:landscape) and (max-height:500px){body.ns-on .chrome-primary .mando-status{display:none}}
+@media (orientation:landscape) and (max-height:500px){.ns-drawer{padding:calc(4px + env(safe-area-inset-top,0px)) 8px 4px max(8px,env(safe-area-inset-left))}.ns-drawer .ns-item{min-height:30px;padding:4px 10px;font-size:13.5px}.ns-dh{margin-bottom:4px;padding-bottom:4px}.ns-dh .ns-s{display:none}.ns-dh-acts .ns-btn.sm,.ns-dh-acts .ns-x{height:30px;min-height:30px}.ns-dh-acts .ns-x{width:30px}.ns-list{gap:1px}.ns-dfoot{margin-top:2px;padding-top:2px}.ns-dfoot .ns-btn{height:30px;min-height:30px;padding:0 8px;font-size:12px}}
+
+/* Botón persistente de luz (Día/Noche/Auto), estilo vidrio pequeño en esquina superior derecha de #viewport, visible también en modo inmersivo */
+#viewport .ns-luz,.ns-luz{position:absolute;z-index:35;top:42px;right:12px;height:32px;min-height:32px;padding:0 9px;display:inline-flex;align-items:center;gap:6px;border-radius:4px;font:600 12px/1 Inter,system-ui,sans-serif;color:#eef3f8;background:rgba(16,26,39,.74);backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);border:1px solid rgba(188,217,236,.36);border-top-color:rgba(255,255,255,.3);box-shadow:0 4px 14px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.14);cursor:pointer;pointer-events:auto}
+#viewport.spread-view .ns-luz{top:78px}
+.ns-luz svg{width:15px;height:15px;stroke:#bcd9ec;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ns-luz::after{content:"";position:absolute;inset:-6px}.ns-luz:focus-visible{outline:2px solid #bcd9ec;outline-offset:2px}
+body.ns-inmersivo #viewport .ns-luz,body.ns-inmersivo .ns-luz{top:calc(14px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right));visibility:visible!important;pointer-events:auto!important}
+
+/* Apertura ~200ms (slide + fade) de menú y submenú; respeta prefers-reduced-motion */
+.ns-drawer.ns-enter,.ns-hub.ns-enter{transform:translateY(14px);opacity:0}
+@media (min-width:761px) and (min-height:501px){.ns-hub.ns-enter{transform:translate(-50%,14px);opacity:0}}
+@media (orientation:landscape) and (max-height:500px){.ns-drawer.ns-enter{transform:translateX(-14px);opacity:0}.ns-hub.ns-enter{transform:translateY(14px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ns-drawer,.ns-hub,.ns-item,.ns-btn,.ns-x,.ns-hub-item,.ns-scrim{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* f1g (OK de Rob t496s2245): «Más módulos» en filas verticales; solo la lista hace scroll y el menú conserva su altura */
+.ns-drawer .ns-dh,.ns-drawer .ns-dfoot{flex:none}
+.ns-drawer .ns-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -2px;padding:0 2px}
+.ns-drawer .ns-list::-webkit-scrollbar{display:none}
+.ns-drawer .ns-list>*{flex:none}
+@media (max-width:760px) and (min-height:501px){.ns-drawer{max-height:min(calc(100dvh - 24px),521px)}}
+.ns-mas-sep{margin-top:6px;padding:10px 2px 4px;border-top:1px solid #485a6b}
+.ns-mas-sep .ns-eyebrow{font-size:10px;color:rgba(188,217,236,.85)}
+@media (orientation:landscape) and (max-height:500px){.ns-mas-sep{margin-top:2px;padding:4px 2px 2px}}
+
+/* f1l: Inicio no se sale por la derecha. grid 1fr equivale a minmax(auto,1fr),
+   y el min-content de chips y del formulario ensanchaba las tarjetas (~432 px)
+   más que el viewport (390/360/412). Se fuerza minmax(0,1fr) y min-width:0
+   para recuperar el margen de 14 px de f1j a ambos lados. */
+.ns-inicio .ns-ini,.ns-inicio .ns-grid{min-width:0;max-width:100%}
+.ns-inicio .ns-grid{grid-template-columns:minmax(0,1fr)}
+@media (min-width:761px){.ns-inicio .ns-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ns-inicio .ns-card{min-width:0;max-width:100%}
+.ns-inicio .ns-ch{min-width:0;flex-wrap:wrap;row-gap:6px}
+.ns-inicio .ns-ch h3{min-width:0;flex:1 1 auto}
+.ns-inicio .ns-chip{flex:0 1 auto;min-width:0;max-width:100%}
+.ns-inicio .ns-qc,.ns-inicio .ns-in{min-width:0;max-width:100%}
+.ns-inicio .ns-btn{max-width:100%}
+.ns-inicio .ns-para,.ns-inicio .ns-s,.ns-inicio .ns-t,.ns-inicio .ns-caps li span{overflow-wrap:anywhere}
+
+/* ===== f1i (boceto 79, OK de Rob t504s2301): tira compacta arriba + vistas siempre visibles + píldora flotante abajo =====
+   Solo móvil vertical. Escritorio y horizontal no cambian: fuera de este @media la tira nueva está oculta. */
+.ns-tabbar,.ns-cams-toggle{display:none}
+@media (max-width:760px) and (orientation:portrait){
+  :root{--f1i-top:73px;--f1i-glass:rgba(14,17,24,.86);--f1i-line:rgba(188,217,236,.34);--f1i-safe:env(safe-area-inset-bottom,0px)}
+  /* ---- arriba: 36 px (una línea) + 37 px (plantas) = 73 px ---- */
+  body.ns-on #app > header.chrome-top{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:8px!important;height:36px!important;min-height:36px!important;max-height:36px;padding:0 10px!important;border-bottom:0!important;overflow:hidden;background:var(--f1i-glass)!important;backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
+  body.ns-on #app > header.chrome-top .brand{order:1;flex:0 0 auto;gap:7px;margin:0!important;font-size:17px!important;line-height:1;align-items:center}
+  body.ns-on #app > header.chrome-top .brand small{display:none!important}
+  body.ns-on #app > header.chrome-top .brand span{font-size:0!important;letter-spacing:0!important;line-height:1}
+  body.ns-on #app > header.chrome-top .brand span::before{content:"San Junipero";font:600 12.5px/1 Inter,system-ui,sans-serif;letter-spacing:.2px;color:#e8edf5;white-space:nowrap}
+  body.ns-on #app > header.chrome-top .source{order:2;flex:1 1 auto;min-width:0;max-width:none!important;width:auto!important;margin:0!important;padding:0!important;display:flex;align-items:center;gap:5px;font-size:11px;white-space:nowrap;overflow:hidden;grid-column:auto!important;grid-row:auto!important}
+  body.ns-on #app > header.chrome-top .source small{display:none!important}
+  body.ns-on #app > header.chrome-top #source-label{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  body.ns-on #app > header.chrome-top .prueba-badge{order:3;margin:0 0 0 auto!important;height:18px;padding:0 7px!important;display:inline-flex;align-items:center;font:700 8.5px/1 Inter,system-ui,sans-serif!important;letter-spacing:.8px;flex:none;white-space:nowrap}
+  body.ns-on #app > header.chrome-top .chrome-primary{display:none!important}
+  body.ns-on #app aside.navigation{display:flex!important;align-items:center;height:37px!important;min-height:0!important;max-height:37px;padding:0!important;margin:0!important;overflow:hidden!important;background:var(--f1i-glass)!important;border-bottom:1px solid rgba(255,255,255,.1)!important;backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
+  body.ns-on #app aside.navigation #floors{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;gap:6px!important;width:100%;height:36px;margin:0!important;padding:0 10px!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  body.ns-on #app aside.navigation #floors::-webkit-scrollbar{display:none}
+  body.ns-on #app aside.navigation #floors > button{flex:none;height:28px!important;min-height:28px!important;padding:0 10px!important;font-size:11px!important;line-height:1;display:inline-flex;align-items:center;gap:5px;margin:0!important}
+  body.ns-on #app aside.navigation #floors > button::after{display:none}
+  /* el lienzo ocupa todo lo demás: sin título de vista (VISTA GENERAL) ni dock */
+  body.ns-on #app{padding-bottom:0!important}
+  body.ns-on #app aside.navigation > :not(#floors){display:none!important}
+  body.ns-on #app > main{height:auto!important;min-height:0!important;display:block!important}
+  body.ns-on #viewport,body.ns-on #viewport.spread-view{height:calc(100dvh - var(--f1i-top))!important;min-height:0!important;max-height:none!important}
+  body.ns-on #viewport .scene-title{position:absolute!important;top:8px;right:8px;left:auto!important;width:auto!important;height:0!important;min-height:0!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible;z-index:6;pointer-events:none}
+  body.ns-on #viewport .scene-title > span,body.ns-on #viewport .scene-title > h2,body.ns-on #viewport .scene-title > div:not(:has(button)){display:none!important}
+  body.ns-on #viewport .scene-title button{pointer-events:auto}
+  /* luz arriba a la derecha pasa a la píldora; en inmersivo se conserva */
+  body.ns-on:not(.ns-inmersivo) .ns-luz{display:none!important}
+  /* ---- abajo: fila de vistas (siempre visible) ---- */
+  body.ns-on #canvas-container #vista-toolbar.vista-toolbar{position:absolute!important;left:8px!important;right:8px!important;width:auto!important;max-width:374px!important;margin:0 auto!important;transform:none!important;bottom:calc(74px + var(--f1i-safe))!important;height:38px;padding:3px!important;gap:2px!important;flex-direction:row!important;align-items:center;justify-content:flex-start;background:var(--f1i-glass);border:1px solid var(--f1i-line);border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);pointer-events:auto;z-index:30}
+  body.ns-on #canvas-container #vista-toolbar #view-modes,body.ns-on #canvas-container #vista-toolbar #view-modes.views-bar.views-pill{order:1!important;flex:1 1 auto;min-width:0;width:auto!important;max-width:none!important;height:32px;padding:0!important;gap:2px!important;flex-wrap:nowrap!important;align-items:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:999px!important}
+  body.ns-on #canvas-container #vista-toolbar #view-modes::-webkit-scrollbar{display:none}
+  body.ns-on #canvas-container #vista-toolbar #view-modes button{flex:none;height:32px!important;min-height:32px!important;padding:0 6px!important;border-radius:999px!important;border:0!important;background:transparent!important;color:#c5d0dc!important;font:500 10px/1 Inter,system-ui,sans-serif!important;white-space:nowrap}
+  body.ns-on #canvas-container #vista-toolbar #view-modes button[aria-pressed=true]{background:rgba(188,217,236,.18)!important;color:#bcd9ec!important;border:0!important}
+  body.ns-on #canvas-container #vista-toolbar #view-modes #vidrios-toggle{padding:0 6px!important;min-height:32px!important;gap:5px!important;font:500 10px/1 Inter,system-ui,sans-serif!important}
+  body.ns-on #canvas-container #vista-toolbar #view-modes .views-label,body.ns-on #canvas-container #vista-toolbar .gesture{display:none!important}
+  /* teléfonos de 360: las 4 vistas siguen enteras (sin desplazar) apretando un poco el relleno */
+  @media (max-width:374px){
+    body.ns-on #canvas-container #vista-toolbar #view-modes{gap:0!important}
+    body.ns-on #canvas-container #vista-toolbar #view-modes button,body.ns-on #canvas-container #vista-toolbar #view-modes #vidrios-toggle{padding:0 4px!important;font-size:9.5px!important}
+  }
+  /* cámara: botón chico a la derecha de la fila; abre girar, +, −, Restablecer */
+  body.ns-on #canvas-container #vista-toolbar .ns-cams-toggle{order:2;display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;min-width:32px;padding:0;margin:0;border:0;border-radius:50%;background:transparent;color:#bcd9ec;position:relative}
+  body.ns-on #canvas-container #vista-toolbar .ns-cams-toggle svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  body.ns-on #canvas-container #vista-toolbar .ns-cams-toggle::after{content:"";position:absolute;inset:-6px -2px}
+  body.ns-on #canvas-container #vista-toolbar.cams-open .ns-cams-toggle{background:rgba(188,217,236,.18)}
+  body.ns-on #canvas-container #vista-toolbar .ns-cams-toggle:focus-visible{outline:2px solid #bcd9ec;outline-offset:1px}
+  body.ns-on #canvas-container #vista-toolbar .controls,body.ns-on #canvas-container #vista-toolbar.vista-toolbar .controls,body.ns-on #viewport #canvas-container #vista-toolbar .controls{display:none!important;order:3}
+  body.ns-on #canvas-container #vista-toolbar.cams-open .controls,body.ns-on #canvas-container #vista-toolbar.vista-toolbar.cams-open .controls,body.ns-on #viewport #canvas-container #vista-toolbar.cams-open .controls{display:flex!important;position:absolute!important;left:50%!important;right:auto!important;bottom:calc(100% + 8px)!important;top:auto!important;transform:translateX(-50%)!important;height:40px;padding:4px 6px!important;gap:4px!important;align-items:center;flex-wrap:nowrap;white-space:nowrap;background:var(--f1i-glass)!important;border:1px solid var(--f1i-line);border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.32);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
+  body.ns-on #canvas-container #vista-toolbar.cams-open .controls button{height:32px!important;min-height:32px!important;min-width:36px!important;padding:0 10px!important;border-radius:999px!important;border:0!important;background:transparent!important;color:#e8edf5!important;font:500 12px/1 Inter,system-ui,sans-serif!important}
+  /* ---- abajo: píldora flotante 230×54 (Menú · Modo dios · Día) ---- */
+  body.ns-on .ns-tabbar{position:fixed;z-index:35;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--f1i-safe));width:min(230px,60%);height:54px;display:flex;align-items:stretch;gap:2px;padding:4px;box-sizing:border-box;border-radius:999px;background:var(--f1i-glass);border:1px solid var(--f1i-line);box-shadow:0 8px 24px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
+  body.ns-on .ns-tab{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;margin:0;border:0;border-radius:999px;background:transparent;color:#c5d0dc;font:500 10px/1 Inter,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden}
+  body.ns-on .ns-tab .ns-ti{display:inline-flex;width:20px;height:20px}
+  body.ns-on .ns-tab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  body.ns-on .ns-tab .ns-tl{white-space:nowrap;overflow:hidden;max-width:100%;font-size:10px;line-height:1;letter-spacing:.1px}
+  body.ns-on .ns-tab[aria-expanded=true],body.ns-on .ns-tab.unlocked{color:#bcd9ec;background:rgba(188,217,236,.16)}
+  body.ns-on .ns-tab:focus-visible{outline:2px solid #bcd9ec;outline-offset:1px}
+  body.ns-on .ns-tab .ns-dot{position:absolute;top:5px;right:calc(50% - 20px)}
+  body.ns-inmersivo .ns-tabbar,body.ns-inmersivo #canvas-container #vista-toolbar.vista-toolbar,body.ns-inmersivo #vista-toolbar.vista-toolbar{display:none!important}
+  body.ns-on #viewport #demo-banner{bottom:calc(120px + var(--f1i-safe))!important}
+}
+
+/* f1k (OK de Rob t506u/t507u + Inicio claro): Inicio como el boceto. Navy en tarjetas,
+   Notas rápidas, una línea por tarjeta, Más adelante · Fase 2, rosas tenues solo aquí.
+   No cambia el menú, la píldora f1i/f1j ni el resto de Tinta Rosa. */
+.ns-inicio{background:radial-gradient(120% 80% at 15% 0%,rgba(188,217,236,.10),transparent 55%),rgba(8,12,24,.45)}
+.ns-inicio .ns-card{background:rgba(14,17,24,.86);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.ns-inicio .ns-ch{margin-bottom:8px}
+.ns-inicio .ns-para{margin:0 0 8px;font-size:12.5px;line-height:1.4;color:#93a4b6}
+.ns-inicio .ns-qc{display:flex;gap:8px;margin:0;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.ns-inicio .ns-aviso{display:none;margin:10px 0 0;padding:10px 12px;border-radius:4px;background:rgba(90,180,130,.18);border:1px solid rgba(130,210,165,.4);color:#d7f0e0;font-size:13px;line-height:1.4}
+.ns-inicio .ns-aviso.on{display:block}
+.ns-inicio .ns-aviso b{font-weight:700}
+.ns-inicio .ns-caps{margin:12px 0 0}
+.ns-inicio .ns-later{padding:12px 16px}
+.ns-inicio .ns-later summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font:700 11px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#93a4b6}
+.ns-inicio .ns-later summary::-webkit-details-marker{display:none}
+.ns-inicio .ns-later summary:after{content:"▸";margin-left:auto;color:#7f8fa0}
+.ns-inicio .ns-later[open] summary:after{content:"▾"}
+.ns-inicio .ns-later p{margin:10px 0 0;font-size:13px;line-height:1.45;color:#a9b8c8}
+.ns-inicio .ns-tr{border-left:3px solid rgba(201,54,144,.70);background:rgba(14,17,24,.86)}
+.ns-inicio .ns-tr .ns-ic{background:rgba(201,54,144,.12);border-color:rgba(230,188,207,.50);color:#E3BFD0}
+.ns-inicio .ns-btn.tr{background:linear-gradient(90deg,rgba(201,54,144,.78),rgba(181,48,130,.78));border-color:rgba(230,188,207,.55);color:#fff}
+
+/* f1n (OK de Rob t514u): vidrio + velo .68, tinte de Tinta Rosa en todo el cuadro,
+   emojis sin marco y logo oficial de la revista en Tinta Rosa. El placeholder
+   corto «Escribe una nota» está en nav-shell.js. No toca la tira f1i/f1j ni f1m. */
+.ns-inicio .ns-card{background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.04)),rgba(14,17,24,.68);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border:1px solid rgba(255,255,255,.18);border-top-color:rgba(255,255,255,.30);box-shadow:0 10px 30px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.1)}
+.ns-inicio .ns-x{background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.04)),rgba(14,17,24,.68);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border:1px solid rgba(255,255,255,.18);border-top-color:rgba(255,255,255,.30)}
+.ns-inicio .ns-para,.ns-inicio .ns-s,.ns-inicio .ns-sub,.ns-inicio .ns-later,.ns-inicio .ns-later summary,.ns-inicio .ns-later p{color:#d4dde6}
+.ns-inicio .ns-later summary:after{color:#c8d2dc}
+.ns-inicio .ns-tr{border-left:3px solid rgba(201,54,144,.70);background:linear-gradient(145deg,rgba(201,54,144,.16),rgba(230,188,207,.08)),linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.03)),rgba(14,17,24,.68)}
+.ns-inicio .ns-emo{flex:none;display:inline-flex;align-items:center;justify-content:center;width:auto;height:auto;margin:0;padding:0;background:none;border:0;box-shadow:none;border-radius:0;font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji","Android Emoji",sans-serif;font-size:18px;line-height:1;font-style:normal;font-weight:400;color:inherit;pointer-events:none;user-select:none;-webkit-user-select:none}
+.ns-inicio img.ns-tr-logo{width:20px;height:20px;object-fit:contain;display:block;flex:none;padding:0;margin:0;background:none;border:0;border-radius:0;box-shadow:none;pointer-events:none}
+
+/* f1o (Rob t516u): en inmersivo la tira de arriba no puede dejar un hueco.
+   visibility:hidden conservaba el alto de la franja f1i (36+37 px). Se oculta
+   con display:none y el lienzo pasa a 100dvh. Al salir, estas reglas dejan de aplicar. */
+body.ns-on.ns-inmersivo #app > header.chrome-top,
+body.ns-on.ns-inmersivo #app aside.navigation{
+  display:none!important;
+  height:0!important;min-height:0!important;max-height:0!important;
+  overflow:hidden!important;margin:0!important;padding:0!important;border:0!important;
+  visibility:hidden!important;pointer-events:none!important;
+}
+body.ns-on.ns-inmersivo #app,
+body.ns-on.ns-inmersivo #app > main,
+body.ns-on.ns-inmersivo #viewport,
+body.ns-on.ns-inmersivo #viewport.spread-view{
+  height:100dvh!important;min-height:100dvh!important;max-height:none!important;
+  padding-top:0!important;margin-top:0!important;
+}
+body.ns-on.ns-inmersivo #viewport #canvas-container,
+body.ns-on.ns-inmersivo #viewport.spread-view #canvas-container{
+  top:0!important;inset:0!important;height:100%!important;min-height:0!important;
+}
+
+
+/* ===== boceto t532u: barras de abajo sin empalme, más chicas y de vidrio oscuro.
+   Solo toca el chrome inferior en móvil vertical. No cambia el 3D ni las tiras de
+   arriba. La tira de vistas pasa a position:fixed (mismo origen que la píldora)
+   para no depender del alto 100dvh del lienzo cuando el navegador muestra su
+   barra de dirección. */
+@media (max-width:760px) and (orientation:portrait){
+  :root{
+    --f1b-safe:env(safe-area-inset-bottom,0px);
+    --f1b-inset:10px;
+    --f1b-gap:8px;
+    --f1b-tab-h:44px;
+    --f1b-views-h:32px;
+    --f1b-bottom:calc(var(--f1b-inset) + var(--f1b-safe));
+    --f1b-views-bottom:calc(var(--f1b-bottom) + var(--f1b-tab-h) + var(--f1b-gap));
+    --f1b-stack:calc(var(--f1b-views-bottom) + var(--f1b-views-h));
+    --f1b-glass:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.03)),rgba(14,17,24,.84);
+    --f1b-line:rgba(188,217,236,.30);
+    --f1b-shine:inset 0 1px 0 rgba(255,255,255,.16);
+  }
+
+  /* Píldora principal: fija al viewport visible, más baja y compacta */
+  body.ns-on .ns-tabbar{
+    position:fixed;
+    z-index:35;
+    left:50%;
+    transform:translateX(-50%);
+    bottom:var(--f1b-bottom) !important;
+    width:min(236px,62%);
+    height:var(--f1b-tab-h) !important;
+    display:flex;
+    align-items:stretch;
+    gap:2px;
+    padding:3px 4px;
+    box-sizing:border-box;
+    border-radius:999px;
+    background:var(--f1b-glass);
+    border:1px solid var(--f1b-line);
+    border-top-color:rgba(255,255,255,.28);
+    box-shadow:0 8px 22px rgba(0,0,0,.38),var(--f1b-shine);
+    backdrop-filter:blur(22px) saturate(1.35);
+    -webkit-backdrop-filter:blur(22px) saturate(1.35);
+  }
+  body.ns-on .ns-tab{
+    gap:2px;
+  }
+  body.ns-on .ns-tab .ns-ti{width:16px;height:16px}
+  body.ns-on .ns-tab svg{width:16px;height:16px;stroke-width:1.75}
+  body.ns-on .ns-tab .ns-tl{font-size:9px;letter-spacing:.15px}
+
+  /* Tira de vistas: fija, encima de la píldora, con hueco de 8 px */
+  body.ns-on #canvas-container #vista-toolbar.vista-toolbar,
+  body.ns-on #viewport #canvas-container #vista-toolbar.vista-toolbar{
+    position:fixed !important;
+    left:10px !important;
+    right:10px !important;
+    width:auto !important;
+    max-width:370px !important;
+    margin:0 auto !important;
+    transform:none !important;
+    bottom:var(--f1b-views-bottom) !important;
+    height:var(--f1b-views-h) !important;
+    padding:2px 3px !important;
+    gap:2px !important;
+    background:var(--f1b-glass);
+    border:1px solid var(--f1b-line);
+    border-top-color:rgba(255,255,255,.28);
+    border-radius:999px;
+    box-shadow:0 8px 22px rgba(0,0,0,.38),var(--f1b-shine);
+    backdrop-filter:blur(22px) saturate(1.35);
+    -webkit-backdrop-filter:blur(22px) saturate(1.35);
+    z-index:34;
+  }
+  body.ns-on #canvas-container #vista-toolbar #view-modes,
+  body.ns-on #canvas-container #vista-toolbar #view-modes.views-bar.views-pill{
+    height:28px !important;
+  }
+  body.ns-on #canvas-container #vista-toolbar #view-modes button,
+  body.ns-on #canvas-container #vista-toolbar #view-modes #vidrios-toggle{
+    height:28px !important;
+    min-height:28px !important;
+    padding:0 6px !important;
+    font:500 9.5px/1 Inter,system-ui,sans-serif !important;
+    gap:4px !important;
+  }
+  body.ns-on #canvas-container #vista-toolbar .ns-cams-toggle{
+    flex-basis:28px;
+    width:28px;
+    height:28px;
+    min-width:28px;
+  }
+  body.ns-on #canvas-container #vista-toolbar .ns-cams-toggle svg{width:15px;height:15px}
+  body.ns-on #canvas-container #vista-toolbar.cams-open .controls{
+    height:36px !important;
+    padding:3px 5px !important;
+    background:var(--f1b-glass) !important;
+    border-color:var(--f1b-line);
+  }
+  body.ns-on #canvas-container #vista-toolbar.cams-open .controls button{
+    height:28px !important;
+    min-height:28px !important;
+    min-width:32px !important;
+    font:500 11px/1 Inter,system-ui,sans-serif !important;
+  }
+
+  @media (max-width:374px){
+    body.ns-on #canvas-container #vista-toolbar #view-modes button,
+    body.ns-on #canvas-container #vista-toolbar #view-modes #vidrios-toggle{
+      padding:0 3px !important;
+      font-size:9px !important;
+    }
+  }
+
+  body.ns-on #viewport #demo-banner{bottom:calc(var(--f1b-stack) + 10px) !important}
+
+  /* Las mismas reglas cuando la tira vive junto a la píldora (fuera del lienzo). */
+  body.ns-on #vista-toolbar.vista-toolbar{
+    position:fixed !important;
+    left:10px !important;
+    right:10px !important;
+    width:auto !important;
+    max-width:370px !important;
+    margin:0 auto !important;
+    transform:none !important;
+    bottom:var(--f1b-views-bottom) !important;
+    height:var(--f1b-views-h) !important;
+    padding:2px 3px !important;
+    gap:2px !important;
+    background:var(--f1b-glass);
+    border:1px solid var(--f1b-line);
+    border-top-color:rgba(255,255,255,.28);
+    border-radius:999px;
+    box-shadow:0 8px 22px rgba(0,0,0,.38),var(--f1b-shine);
+    backdrop-filter:blur(22px) saturate(1.35);
+    -webkit-backdrop-filter:blur(22px) saturate(1.35);
+    z-index:34;
+    display:flex;
+    flex-direction:row;
+    align-items:center;
+    pointer-events:auto;
+  }
+  body.ns-on #vista-toolbar #view-modes,
+  body.ns-on #vista-toolbar #view-modes.views-bar.views-pill{
+    height:28px !important;
+    flex:1 1 auto;
+    min-width:0;
+    background:transparent !important;
+    border:0 !important;
+    box-shadow:none !important;
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
+  }
+  body.ns-on #vista-toolbar #view-modes button,
+  body.ns-on #vista-toolbar #view-modes #vidrios-toggle{
+    height:28px !important;
+    min-height:28px !important;
+    padding:0 6px !important;
+    font:500 9.5px/1 Inter,system-ui,sans-serif !important;
+    gap:4px !important;
+  }
+  body.ns-on #vista-toolbar .ns-cams-toggle,
+  body.ns-on #canvas-container #vista-toolbar .ns-cams-toggle{
+    display:inline-flex!important;
+    align-items:center;justify-content:center;
+    flex:0 0 28px;flex-basis:28px;width:28px;height:28px;min-width:28px;
+    padding:0;margin:0;border:0;border-radius:50%;
+    background:transparent;color:#bcd9ec;position:relative;
+  }
+  body.ns-on #vista-toolbar .ns-cams-toggle svg{width:15px;height:15px}
+  body.ns-on #vista-toolbar.cams-open .controls{
+    height:36px !important;padding:3px 5px !important;
+    background:var(--f1b-glass) !important;border-color:var(--f1b-line);
+  }
+  body.ns-on #vista-toolbar.cams-open .controls button{
+    height:28px !important;min-height:28px !important;min-width:32px !important;
+    font:500 11px/1 Inter,system-ui,sans-serif !important;
+  }
+  @media (max-width:374px){
+    body.ns-on #vista-toolbar #view-modes button,
+    body.ns-on #vista-toolbar #view-modes #vidrios-toggle{
+      padding:0 3px !important;font-size:9px !important;
+    }
+  }
+
+  /* Completa las reglas f1i que quedaron atadas a #canvas-container. */
+  body.ns-on #vista-toolbar #view-modes .views-label,
+  body.ns-on #vista-toolbar .gesture{display:none!important}
+  body.ns-on #vista-toolbar .controls,
+  body.ns-on #vista-toolbar.vista-toolbar .controls{display:none!important}
+  body.ns-on #vista-toolbar.cams-open .controls,
+  body.ns-on #vista-toolbar.vista-toolbar.cams-open .controls{
+    display:flex!important;
+    position:absolute!important;
+    left:50%!important;
+    right:auto!important;
+    bottom:calc(100% + 8px)!important;
+    top:auto!important;
+    transform:translateX(-50%)!important;
+    height:36px;
+    padding:3px 5px!important;
+    gap:4px!important;
+    align-items:center;
+    flex-wrap:nowrap;
+    white-space:nowrap;
+    background:var(--f1b-glass)!important;
+    border:1px solid var(--f1b-line);
+    border-radius:999px;
+    box-shadow:0 8px 22px rgba(0,0,0,.38);
+    backdrop-filter:blur(22px) saturate(1.35);
+    -webkit-backdrop-filter:blur(22px) saturate(1.35);
+  }
+  body.ns-on #vista-toolbar #view-modes button[aria-pressed=true]{
+    background:rgba(188,217,236,.18)!important;
+    color:#bcd9ec!important;
+    border:0!important;
+  }
+  body.ns-on #vista-toolbar #view-modes button{
+    flex:none;
+    border-radius:999px!important;
+    border:0!important;
+    background:transparent!important;
+    color:#c5d0dc!important;
+    white-space:nowrap;
+  }
+  body.ns-on #vista-toolbar #view-modes{
+    display:flex!important;
+    flex-direction:row!important;
+    flex-wrap:nowrap!important;
+    align-items:center;
+    overflow-x:auto;
+    overflow-y:hidden;
+    scrollbar-width:none;
+    padding:0!important;
+    gap:2px!important;
+  }
+  body.ns-on #vista-toolbar #view-modes::-webkit-scrollbar{display:none}
+  body.ns-on #vista-toolbar{overflow:visible}
+
+  /* #view-modes es position:absolute en style.css; hay que devolverlo al flujo
+     para que la brújula quede a la derecha y no encima de Edificio cerrado. */
+  body.ns-on #vista-toolbar #view-modes,
+  body.ns-on #vista-toolbar #view-modes.views-bar.views-pill{
+    position:relative !important;
+    left:auto !important;
+    right:auto !important;
+    top:auto !important;
+    bottom:auto !important;
+    transform:none !important;
+    order:1;
+    flex:1 1 auto;
+    min-width:0;
+    width:auto !important;
+    max-width:none !important;
+  }
+  body.ns-on #vista-toolbar .ns-cams-toggle{order:2}
+  body.ns-on #vista-toolbar #view-modes button,
+  body.ns-on #vista-toolbar #view-modes #vidrios-toggle{
+    display:inline-flex !important;
+    align-items:center;
+  }
+}
