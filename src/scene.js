@@ -15,7 +15,7 @@ import {ENTORNO_KIND,entornoParam,entornoQualityFor,entornoVisibleFor,shadowBoxF
 
 export function createOffice(container,onBot,onAssets=()=>{},onAgenda=()=>{},onFloor=()=>{},onArchivero=()=>{}){
  const scene=new THREE.Scene();
- const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;container.appendChild(renderer.domElement);
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));const phone=typeof matchMedia==='function'&&matchMedia('(max-width:760px)').matches;const PR_REST=Math.min(devicePixelRatio,1.6),PR_MOVE=Math.min(devicePixelRatio,1.0);let prNow=PR_REST;function setPR(v){if(Math.abs(v-prNow)<.01)return;prNow=v;renderer.setPixelRatio(v);}renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;container.appendChild(renderer.domElement);
  const pmrem=new THREE.PMREMGenerator(renderer);const roomEnvironment=new RoomEnvironment();scene.environment=pmrem.fromScene(roomEnvironment,.04).texture;scene.environmentIntensity=.25;roomEnvironment.dispose();pmrem.dispose();
  let camera=new THREE.PerspectiveCamera(35,1,.1,1200);camera.position.set(40,30,43);
  const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,7,0);controls.enableDamping=true;controls.minDistance=12;controls.maxDistance=700;controls.maxPolarAngle=Math.PI*.48;
@@ -635,7 +635,12 @@ function setView(f=-1,{animate=true}={}){floor=f;structures.forEach(g=>g.visible
    return {visible:true,x,y};
   });
  }
- function tick(){
+ // fluidez (Rob t537u): en celular, Separación amplia y Plantas (sin piso abierto) bajan la carga SIN cambiar cómo se ven en reposo.
+ //  1) La caja de sombras se reutiliza: solo se repinta al cambiar la vista, durante el movimiento de pisos y ~4 veces por segundo si hay avatares caminando.
+ //  2) Mientras el dedo mueve la vista (y 250 ms después) se dibuja a resolución 1.0; en reposo vuelve a la de siempre.
+ //  3) Los avatares se quedan quietos mientras se mueve la vista; en reposo el dibujo va a 30 fps como mucho y, sin avatares animados, solo si algo cambió (o cada 700 ms).
+ let fluidWas=false,fluidMoving=false,fluidDirty=true,fluidActiveAt=-1e9,fluidLast=0,fluidBeat=0,fluidShadowAt=0,fluidSkipDt=0,fluidSig='',fluidView='';
+function tick(){
   requestAnimationFrame(tick);
   const nowMsTick=performance.now();
   const t=nowMsTick/1000,dt=t-lastFrame;lastFrame=t;
@@ -643,14 +648,32 @@ function setView(f=-1,{animate=true}={}){floor=f;structures.forEach(g=>g.visible
   if(entornoWatch&&entorno?.group.visible&&entornoWatch(dt*1000)){entorno.setLowPower();}
   // C7 kept: throttle while a panel is open or right after a UI tap — except during a running view transition (C45) or while the finger is moving the 3D behind a non-modal sheet (Rob t300).
  const busy=uiBusy()&&!userDragging&&!stackDrag&&!((camTween||floorTween||moving)&&!panelOpenNow());
-  const step=Math.min(Math.max(0,dt),0.05);
+  let step=Math.min(Math.max(0,dt),0.05);
   stepStackInertia(step);
   if(floorTween){const u=Math.min(1,(nowMsTick-floorTween.t0)/floorTween.dur),k=reduced?1:easeInOutCubic(u);floorGroups.forEach((g,i)=>{const a=floorTween.from[i],b=floorTween.to[i];g.position.set(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k,a.z+(b.z-a.z)*k);});if(u>=1)floorTween=null;}
   else{floorGroups.forEach((g,i)=>{const p=floorPose(i,mode,floor>=0);g.position.set(p.x,p.y,p.z);});}
   if(camTween){const u=Math.min(1,(nowMsTick-camTween.t0)/camTween.dur),k=reduced?1:easeInOutCubic(u);camera.position.lerpVectors(camTween.fromPos,camTween.toPos,k);controls.target.lerpVectors(camTween.fromTarget,camTween.toTarget,k);camera.lookAt(controls.target);if(u>=1){camTween=null;moving=false;}}
   else if(moving){camera.position.lerp(desired,reduced?1:.12);controls.target.lerp(target,reduced?1:.12);if(camera.position.distanceTo(desired)<.05)moving=false;}
   if(lightTween){const u=Math.min(1,(nowMsTick-lightTween.t0)/lightTween.dur),k=reduced?1:easeInOutCubic(u);const a=lightTween.from,b=lightTween.to;applyLighting({background:lerpHex(a.background,b.background,k),sunColor:lerpHex(a.sunColor,b.sunColor,k),ambientSky:lerpHex(a.ambientSky,b.ambientSky,k),sun:a.sun+(b.sun-a.sun)*k,ambient:a.ambient+(b.ambient-a.ambient)*k,fill:a.fill+(b.fill-a.fill)*k,environment:a.environment+(b.environment-a.environment)*k,exposure:a.exposure+(b.exposure-a.exposure)*k,interior:a.interior+(b.interior-a.interior)*k,isNight:k>.5?b.isNight:a.isNight});if(u>=1)lightTween=null;}
-  floorLabels?.update(projectFloorLabels(),labelPins());
+  const fluidNow=phone&&floor<0&&(mode==='stacked'||mode==='spread');
+  if(fluidNow!==fluidWas){fluidWas=fluidNow;fluidDirty=true;if(!fluidNow){renderer.shadowMap.autoUpdate=true;setPR(PR_REST);fluidMoving=false;fluidSkipDt=0;}}
+  if(fluidNow){
+   const act=!!(floorTween||camTween||moving||lightTween||userDragging||stackDrag||Math.abs(stackVy)>=0.02||stackTouches>0);
+   if(act)fluidActiveAt=nowMsTick;
+   const mv=act||nowMsTick-fluidActiveAt<250;
+   if(fluidMoving&&!mv)fluidDirty=true;
+   fluidMoving=mv;
+   const vs=mode+'|'+floor+'|'+walls;if(vs!==fluidView){fluidView=vs;fluidDirty=true;}
+   setPR(mv?PR_MOVE:PR_REST);
+   renderer.shadowMap.autoUpdate=false;
+   if(!act&&nowMsTick-fluidLast<33){fluidSkipDt+=step;return;}
+   const sig=[camera.position.x,camera.position.y,camera.position.z,controls.target.x,controls.target.y,controls.target.z,camera.zoom||0,camera.aspect||0,renderer.domElement.width,selected||'',floor,mode,walls].map(v=>typeof v==='number'?v.toFixed(3):v).join('|');
+   if(!act&&!animateBots&&!fluidDirty&&sig===fluidSig&&nowMsTick-fluidBeat<700){fluidSkipDt+=step;return;}
+   fluidLast=nowMsTick;fluidBeat=nowMsTick;fluidSig=sig;
+   step=Math.min(step+fluidSkipDt,0.1);fluidSkipDt=0;
+   if(fluidDirty||((floorTween||(!mv&&animateBots&&!busy))&&nowMsTick-fluidShadowAt>(floorTween?120:260))){renderer.shadowMap.needsUpdate=true;fluidShadowAt=nowMsTick;fluidDirty=false;}
+  }
+  if(!fluidNow||busy)floorLabels?.update(projectFloorLabels(),labelPins());
   if(busy){
    if(nowMsTick-lastUiRender>120){
     lastUiRender=nowMsTick;
@@ -662,7 +685,7 @@ function setView(f=-1,{animate=true}={}){floor=f;structures.forEach(g=>g.visible
    return;
   }
   // D17/D21/D25 (Rob t354u): avatars hold their spot while the view/level is changing; walking resumes after the transition.
-  movement.update(step,{reducedMotion:reduced,paused:!!floorTween&&!globalThis.__atelierTestNoPause});
+  movement.update(step,{reducedMotion:reduced,paused:(!!floorTween||(fluidNow&&fluidMoving))&&!globalThis.__atelierTestNoPause});
   const overBudget=performance.now()-nowMsTick>8;
   if(overBudget){for(const b of botModels){const action=movement.getActivity(b.id);if(action){b.group.position.x=action.position[0];b.group.position.z=action.position[1];b.group.rotation.y=action.angle;}}updateControls();paintNow();fpsFrames++;const nowMs=performance.now();if(nowMs-fpsLast>1000){fpsValue=fpsFrames*1000/(nowMs-fpsLast);fpsFrames=0;fpsLast=nowMs;}return;}
   for(const b of botModels){const action=movement.getActivity(b.id);if(action){b.group.position.x=action.position[0];b.group.position.z=action.position[1];b.group.rotation.y=action.angle;avatars.setActivity?.(b.id,{clip:action.clip,seated:action.seated,expression:action.expression,phase:action.moving?1:0});const support=avatars.getSeatSupport?.(b.id),seatOffset=action.seated&&support?Math.max(0,action.seatHeight-b.base-support.bottomY):0;b.visual.position.y=THREE.MathUtils.lerp(b.visual.position.y,seatOffset,reduced?1:Math.min(1,Math.max(0,Number.isFinite(dt)?dt:0)*7));}b.group.position.y=b.base;b.label.position.y=1.75+b.visual.position.y+(b.id==='ted'?.2:0);b.indicator.position.y=b.label.position.y;b.selection.visible=selected===b.id;b.label.visible=floor>=0||mode!=='exterior'||selected===b.id;}
