@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1422">
+<title>Mi día · San Junipero</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="../icon-sja-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon-sja.png">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header class="lh">
+  <div class="lh-top">
+    <div class="lh-t">
+      <p class="eyebrow">San Junipero Corp · Mi día</p>
+      <strong id="titulo">Hoy</strong>
+    </div>
+    <span class="chip chip-ejemplo" hidden title="Todo lo que ves son datos inventados">Datos de ejemplo</span>
+  </div>
+  <div class="lh-act" id="subtitulo"></div>
+</header>
+<noscript><p class="vacio">Activa JavaScript para abrir Mi día.</p></noscript>
+<section id="desbloqueo" class="card pantalla bloqueo" aria-labelledby="titulo-desbloqueo" hidden>
+  <svg class="candado" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+  <p class="eyebrow">Centro de mando · cifrado local</p>
+  <h1 id="titulo-desbloqueo">Desbloquear Mi día</h1>
+  <p class="expl">Tus datos viajan cifrados. Escribe la frase del mando para abrirlos; se descifran solo en este teléfono.</p>
+  <form id="form-desbloqueo">
+    <label for="frase">Frase del mando</label>
+    <input type="password" id="frase" autocomplete="current-password" required>
+    <label class="recordar"><input type="checkbox" id="recordar" checked> Recordar en este teléfono</label>
+    <button type="submit">Desbloquear</button>
+    <p id="error-frase" role="alert" hidden></p>
+  </form>
+</section>
+<main id="vista" aria-live="polite"></main>
+<nav class="dock" hidden aria-label="Secciones">
+  <button data-tab="hoy" class="on" style="--tc:#e0b07a">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Hoy</span></button>
+  <button data-tab="pendientes" style="--tc:#b9a6e3">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/><path d="M5 6.5h4M5 19.5h14" opacity=".0"/></svg><span>Pendientes</span><i class="badge" id="badge-pend"></i></button>
+  <button data-tab="platicas" style="--tc:#7ec8d4">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10.5H10l-4.5 3.5V16H4z"/></svg><span>Pláticas</span></button>
+</nav>
+<script type="module" src="app.js"></script>
+</body>
+</html>
