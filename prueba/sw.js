@@ -1,5 +1,5 @@
 // Atelier SW: network-first for app shell; NEVER cache estado.json / mando.enc / tareas.enc / archivero.enc / uso.enc / tintarosa.enc / proyectos.enc / version.json / sw.js.
-const CACHE = 'atelier-prueba-v0.24.1-ted-neon';
+const CACHE = 'atelier-prueba-v0.25.0-medios';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('message', (e) => {
   if (e.data === 'SKIP_WAITING' || e.data?.type === 'SKIP_WAITING') self.skipWaiting();
