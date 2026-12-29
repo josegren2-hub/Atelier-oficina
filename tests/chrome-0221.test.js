@@ -18,7 +18,7 @@ test('PWA identity uses absolute /Atelier-oficina/ paths and SW scope', () => {
   assert.match(manifest, /"id": "\/Atelier-oficina\/"/);
   assert.match(manifest, /"start_url": "\/Atelier-oficina\/"/);
   assert.match(manifest, /"scope": "\/Atelier-oficina\/"/);
-  assert.match(manifest, /\/Atelier-oficina\/icon-sja-192\.png/); /* 0.22.5: ícono SJ azul ya vive en el código */
+  assert.match(manifest, /\/Atelier-oficina\/icon-sja-192\.png\?v=0\.28\.0/);
   assert.match(boot, /import\.meta\.env\.BASE_URL/);
   assert.match(boot, /serviceWorker\.register/);
   assert.match(boot, /swScope|scope/);
@@ -47,7 +47,51 @@ test('glass blur is on the panel, sheets are not fullscreen', () => {
   assert.match(css, /\.mcpanel\.plegado\{[^}]*left:-9999px/);
 });
 
-test('package is 0.23.0', () => {
+test('package is 0.29.0', () => {
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.equal(pkg.version, '0.23.0');
+  assert.equal(pkg.version, '0.29.0');
+});
+
+test('la escena anuncia la carga y ofrece un enlace real a la lista si falla', () => {
+  const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(html, /id="canvas-container"[^>]*aria-busy="true"/);
+  assert.match(html, /id="scene-loading" role="status"/);
+  assert.match(html, /id="fallback"[^>]*hidden>[\s\S]*?href="\?abrir=lista"/);
+  assert.match(main, /finally\s*\{\s*\$\('#canvas-container'\)\?\.setAttribute\('aria-busy','false'\)/);
+});
+
+test('Escape cierra la búsqueda de equipo, quita el filtro y devuelve el foco', () => {
+  const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const start = main.indexOf('function setSearchOpen(');
+  const end = main.indexOf('function setDemoPreset(', start);
+  const handlers = new Map();
+  let focus, expanded, filtered;
+  const field = {
+    hidden:true, value:'',
+    focus(){focus=field;},
+    addEventListener(event, handler){handlers.set(event, handler);},
+  };
+  const button = {
+    setAttribute(name,value){assert.equal(name,'aria-expanded');expanded=value;},
+    focus(){focus=button;},
+    addEventListener(event, handler){handlers.set(event, handler);},
+  };
+  const elements = {'#search':field,'#search-toggle':button};
+  new Function('$','renderRoster',main.slice(start,end))(
+    selector=>elements[selector],
+    ()=>{filtered=field.value;},
+  );
+
+  handlers.get('click')();
+  assert.equal(field.hidden,false);
+  assert.equal(focus,field);
+  assert.equal(expanded,'true');
+  field.value='filtro';
+  let prevented=false;
+  handlers.get('keydown')({key:'Escape',preventDefault(){prevented=true;},stopPropagation(){}});
+  assert.equal(prevented,true);
+  assert.equal(field.hidden,true);
+  assert.equal(filtered,'');
+  assert.equal(focus,button);
+  assert.equal(expanded,'false');
 });

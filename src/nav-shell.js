@@ -7,6 +7,7 @@
  * Reutiliza las hojas existentes (sheets) y los botones existentes; no duplica su lógica.
  * Guarda solo preferencias no sensibles en localStorage; la captura rápida queda solo en este dispositivo.
  */
+import {mandoFeedTitles, pendingChatsHtml} from './mando-feeds.js';
 import {sheets} from './ui-chrome.js';
 import './nav-shell.css';
 import './paleta-d.css';
@@ -58,7 +59,6 @@ export function isPhoneNav() { return typeof matchMedia === 'function' && matchM
 export function modoInicial(store = ls, phone = isPhoneNav()) { return modoInicialPuro(store, phone); }
 export function pantallaInicial(store = ls, phone = isPhoneNav()) { return pantallaInicialPura(store, phone); }
 const click = id => { const el = document.getElementById(id); if (el) { el.click(); return true; } return false; };
-const pushBack = () => { try { history.pushState({atelierBack: Date.now()}, ''); } catch {} };
 const waitCount = () => { const b = $('#dock-paneles .wait-badge, .dock-badge'); const n = parseInt(b?.textContent || '0', 10); return b && !b.hidden && n > 0 ? n : 0; };
 const trTab = t => { sheets.open('tinta'); setTimeout(() => document.querySelector(`.tr-dialog[open] [data-tab="${t}"]`)?.click(), 30); };
 const txt = sel => ($(sel)?.textContent || '').trim();
@@ -87,14 +87,14 @@ function hubs() {
     ]},
     agenda: {t: 'Agenda', d: 'Pizarrones y programación', items: [
       ['Pizarrón de Ted', 'Agenda de hoy (requiere mando)', () => sheets.open('pizarron')],
-      ['Semana de Tinta Rosa', 'Notas y redes programadas', () => sheets.open('tinta'), false, 'tr'],
+      ['Semana de Tinta Rosa', 'Notas programadas', () => sheets.open('tinta'), false, 'tr'],
     ]},
     automatizaciones: {t: 'Automatizaciones', d: 'Solo lectura', items: [
       ['Inventario de rutinas', 'No disponible: todavía no hay una fuente publicada de rutinas. No se muestra nada inventado.', null],
     ]},
     archivo: {t: 'Archivo y memoria', d: 'Documentos y registros', items: [
       ['Archiveros', 'Toca un archivero en cualquier planta de la oficina', () => sheets.closeAll()],
-      ['Historial de Tinta Rosa', 'Notas publicadas con fecha y link', () => trTab('historial'), false, 'tr'],
+      ['Historial de Tinta Rosa', 'Notas publicadas', () => trTab('historial'), false, 'tr'],
       ['Búsqueda en memorias y conversaciones', 'No disponible por ahora', null],
     ]},
     estadisticas: {t: 'Estadísticas', d: 'Con fecha de corte y fuente', items: [
@@ -106,7 +106,7 @@ function hubs() {
       ['Mando cifrado', () => txt('#mando-status') || 'Desbloquear o bloquear', () => click('mando-unlock')],
       ['Avisos al celular', 'Notificaciones', () => sheets.open('avisos')],
       ['Actualizar datos', 'Vuelve a leer el estado', () => click('refresh-office'), true],
-      ['Versión, demostración e instalar', 'Más opciones', () => sheets.open('mas')],
+      ['Versión, demo, instalar', 'Más opciones', () => sheets.open('mas')],
       ['Menú', () => `Ahora: ${state.modo}`, () => ciclarModo(), true],
       ['Pantalla de inicio en este dispositivo', () => (pantallaInicial() === 'inicio' ? 'Inicio' : 'Oficina 3D'), () => { const p = isPhoneNav(); ls.set(LS.inicio + (p ? 'Movil' : 'Escritorio'), pantallaInicial() === 'inicio' ? 'oficina' : 'inicio'); }, true],
     ]},
@@ -115,6 +115,7 @@ function hubs() {
 
 const state = {modo: 'oculto', abierto: false, activo: 'oficina', inmersivo: false, opener: null, hub: null};
 const navStack = [];
+let menuParent = false;
 let root, drawer, fab, rail, hubEl, inicioEl, scrim, salir, luzBtn, tabbar, tabMenu, tabDios, tabLuz, camBtn;
 
 function aplicarModo() {
@@ -142,11 +143,138 @@ function masFilas() {
   const extras = MODULOS.filter(([id]) => !MOVIL.includes(id));
   return `<div class="ns-mas-sep" role="presentation"><span class="ns-eyebrow">Más módulos</span></div>${navItems(extras, {chev: true})}`;
 }
+
+/* BOCETO enfoque Ted: menú único agrupado por propósito. Cada opción abre directo su función (sin submenús intermedios). */
+const BG_ACCIONES = {
+  inicio: () => sheets.open('inicio'),
+  resumen: () => sheets.open('resumen'),
+  espera: () => sheets.open('pizarron'),
+  equipo: () => sheets.open('equipo'),
+  lista: () => click('dock-lista'),
+  avatares: () => sheets.open('avatares'),
+  tareas: () => sheets.open('consulta'),
+  proyectos: () => sheets.open('proyectos'),
+  agenda: () => sheets.open('pizarron'),
+  drive: () => sheets.open('drive'),
+  rutinas: () => sheets.open('rutinas'),
+  productividad: () => sheets.open('productividad'),
+  busqueda: () => sheets.open('busqueda'),
+  trsemana: () => trTab('semana'),
+  trregistro: () => sheets.open('tinta'),
+  trpend: () => trTab('pendientes'),
+  trhist: () => trTab('historial'),
+  trstats: () => trTab('stats'),
+  oficina: () => { sheets.closeAll(); },
+  luz: () => click('dock-noche'),
+  vidrios: () => click('vidrios-toggle'),
+  reset: () => click('reset'),
+  inmersivo: () => setInmersivo(true),
+  mando: () => click('mando-unlock'),
+  avisos: () => sheets.open('avisos'),
+  actualizar: () => click('refresh-office'),
+  mas: () => sheets.open('mas'),
+  tipomenu: () => ciclarModo(),
+  pantallaini: () => { const p = isPhoneNav(); ls.set(LS.inicio + (p ? 'Movil' : 'Escritorio'), pantallaInicial() === 'inicio' ? 'oficina' : 'inicio'); },
+};
+const BG_MANTIENE = new Set(['luz', 'vidrios', 'reset', 'actualizar', 'tipomenu', 'pantallaini']);
+const BG_ICONOS = {
+  espera: I.bandeja, equipo: I.agentes, lista: '<rect x="4" y="5" width="16" height="3"/><rect x="4" y="11" width="16" height="3"/><rect x="4" y="17" width="16" height="3"/>',
+  avatares: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>', resumen: I.estadisticas,
+  rutinas: I.automatizaciones, productividad: I.agentes, busqueda: I.archivo,
+  drive: I.proyectos, trsemana: I.agenda, trregistro: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8M8 17h5"/>', trpend: '<path d="M12 3l9 16H3z"/><path d="M12 9v5M12 17v.5"/>',
+  trhist: '<path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3"/><path d="M3 4v4h4"/><path d="M12 7v5l3 2"/>', trstats: I.estadisticas,
+  luz: I.dia, vidrios: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 4v16M4 12h16"/>', reset: I.camara,
+  mando: I.candado, avisos: '<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>', actualizar: I.automatizaciones,
+  mas: '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>', tipomenu: I.menu,
+  pantallaini: I.inicio, inmersivo: I.full,
+};
+function bgIcono(id) { return BG_ICONOS[id] || I[id] || I.cube; }
+function bgGrupos() {
+  const n = waitCount();
+  return [
+    ['Hoy', [
+      ['inicio', 'Inicio', 'Notas rápidas y pendientes'],
+      ['resumen', 'Resumen del día', 'Racha y estado del equipo'],
+      ['espera', 'Te esperan', n ? `${n} ${n === 1 ? 'asunto' : 'asuntos'}` : 'Pizarrón de pendientes', n],
+    ]],
+    ['Trabajo', [
+      ['tareas', 'Tareas', 'Centro de mando · actividades'],
+      ['proyectos', 'Proyectos', 'Metas grandes'],
+      ['agenda', 'Agenda de Ted', 'Pizarrón · próximos días'],
+      ['trsemana', 'Semana Tinta Rosa', 'Notas programadas', 0, true],
+      ['drive', 'Carpetas de Drive', 'Archivos en Drive por oficina'],
+      ['rutinas', mandoFeedTitles.rutinas, 'Rutinas activas y pausadas'],
+      ['productividad', mandoFeedTitles.productividad, 'Actividad por agente'],
+      ['busqueda', mandoFeedTitles.busqueda, 'Chats, memorias y reglas'],
+    ]],
+    ['Tinta Rosa', [
+      ['trregistro', 'Registro', 'Todo el registro', 0, true],
+      ['trpend', 'Pendientes', 'Lo pendiente de la revista', 0, true],
+      ['trhist', 'Historial', 'Notas publicadas', 0, true],
+      ['trstats', 'Estadísticas', 'Último corte disponible', 0, true],
+    ]],
+    ['Equipo', [
+      ['equipo', 'Equipo', 'Directorio, búsqueda y fichas'],
+      ['lista', 'Vista lista', 'Sin vista 3D'],
+      ['avatares', 'Avatares', 'Galería del equipo'],
+    ]],
+    ['Oficina y vista', [
+      ['oficina', 'Ver la oficina', 'Cierra los paneles abiertos'],
+      ['luz', 'Luz', () => `Ahora: ${txt('#dock-noche .lbl') || 'Auto'}`],
+      ['vidrios', 'Vidrios', 'Fachada de vidrio'],
+      ['reset', 'Restablecer cámara', 'Vista inicial'],
+      ['inmersivo', 'Modo inmersivo', 'Oculta los controles'],
+    ]],
+    ['Ajustes', [
+      ['mando', 'Mando (Modo dios)', () => txt('#mando-status') || 'Desbloquear o bloquear'],
+      ['avisos', 'Avisos al celular', 'Notificaciones'],
+      ['actualizar', 'Actualizar datos', 'Vuelve a leer el estado'],
+      ['mas', 'Más opciones', 'Versión, demo, instalar'],
+      ['tipomenu', 'Tipo de menú', () => `Ahora: ${state.modo}`],
+      ['pantallaini', 'Pantalla al abrir', () => `Preferencia guardada: ${pantallaInicial() === 'inicio' ? 'Inicio' : 'Oficina 3D'}`],
+    ]],
+  ];
+}
+function bgMenuHTML(collapsed) {
+  const groupIcons = ['agenda', 'proyectos', 'trregistro', 'agentes', 'oficina', 'configuracion'];
+  return bgGrupos().map(([titulo, items], i) => {
+    const rows = items.map(([id, label, description, badge, tr]) => `
+      <button type="button" class="bg-op${tr ? ' bg-tr' : ''}" data-bg="${id}">
+        <span class="bg-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${bgIcono(id)}</svg></span>
+        <span class="bg-tx"><b>${esc(label)}${badge ? `<em class="bg-badge">${badge}</em>` : ''}</b><small>${esc(typeof description === 'function' ? description() : description)}</small></span>
+        ${collapsed ? `<span class="bg-chevron">${svg('chev')}</span>` : ''}
+      </button>`).join('');
+    const grid = `<div class="bg-grid">${rows}</div>`;
+    if (!collapsed) return `<section class="bg-grupo"><h3 class="bg-tit">${esc(titulo)}</h3>${grid}</section>`;
+    return `<details class="bg-grupo" data-group="${i}"${collapsed.has(String(i)) ? '' : ' open'}>
+      <summary class="bg-tit">
+        <span class="bg-group-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${bgIcono(groupIcons[i])}</svg></span>
+        ${esc(titulo)}<span class="bg-chevron">${svg('chev')}</span>
+      </summary>${grid}
+    </details>`;
+  }).join('');
+}
+function bgEjecutar(id) {
+  const fn = BG_ACCIONES[id]; if (!fn) return;
+  if (BG_MANTIENE.has(id)) { fn(); renderNav(); return; }
+  navStack.length = 0;
+  menuParent = state.abierto && id !== 'oficina' && id !== 'inmersivo';
+  sheets.close('nav');
+  fn();
+}
+
 function renderNav() {
   const phone = isPhoneNav();
   const lista = phone ? MODULOS.filter(([id]) => MOVIL.includes(id)) : MODULOS;
-  drawer.querySelector('.ns-list').innerHTML = navItems(lista, {chev: true}) + (phone ? masFilas() : '');
-  rail.querySelector('.ns-list').innerHTML = navItems(MODULOS);
+  const list = drawer.querySelector('.ns-list');
+  const collapsed = new Set(Array.from(list.querySelectorAll('[data-group]:not([open])'), group => group.dataset.group));
+  const scrollTop = list.scrollTop;
+  const focused = document.activeElement;
+  const focusedRow = list.contains(focused) ? focused.dataset.bg : null;
+  list.innerHTML = bgMenuHTML(collapsed);
+  if (focusedRow) list.querySelector(`[data-bg="${focusedRow}"]`)?.focus({preventScroll: true});
+  list.scrollTop = scrollTop;
+  rail.querySelector('.ns-list').innerHTML = bgMenuHTML(); // BOCETO: mismo menú agrupado en el lateral de escritorio
   drawer.querySelector('[data-act=fijar]')?.setAttribute('aria-pressed', String(ls.get(LS.fijo, '0') === '1'));
   const n = waitCount();
   for (const host of [fab, tabMenu]) {
@@ -175,11 +303,9 @@ function cerrarTodoPorFuera() {
 function abrirMenu(opener) {
   state.opener = opener || document.activeElement; state.abierto = true;
   renderNav(); root.classList.add('ns-open'); playEnter(drawer); syncScrim();
-  fab.setAttribute('aria-expanded', 'true'); tabMenu?.setAttribute('aria-expanded', 'true'); pushBack();
+  fab.setAttribute('aria-expanded', 'true'); tabMenu?.setAttribute('aria-expanded', 'true');
   const lst = drawer.querySelector('.ns-list'); if (lst) lst.scrollTop = 0;
-  const foco = drawer.querySelector('.ns-item.on, .ns-item');
-  foco?.focus({preventScroll: true});
-  if (foco && lst && foco.offsetTop + foco.offsetHeight > lst.clientHeight) foco.scrollIntoView({block: 'nearest'});
+  drawer.querySelector('.bg-tit')?.focus({preventScroll: true});
 }
 function cerrarMenu() {
   if (!state.abierto) return;
@@ -191,6 +317,7 @@ function cerrarMenu() {
 function recordar(id) { ls.set(LS.ultimo, JSON.stringify({mod: id, ts: Date.now()})); }
 export function irA(id, {from} = {}) {
   const veníaDeMenu = state.abierto;
+  if (veníaDeMenu) menuParent = true;
   state.activo = id; recordar(id);
   if (from) navStack.push(from);
   else if (veníaDeMenu) navStack.push({type: 'nav'});
@@ -210,7 +337,7 @@ function abrirHub(id) {
   hubEl.innerHTML = `<div class="ns-head">${navStack.length ? `<button type="button" class="ns-x ns-back" data-act="volver" aria-label="Volver">${svg('back')}</button>` : ''}<span class="ns-ic">${svg(id)}</span><div><h2>${esc(h.t)}</h2><p>${esc(h.d)}</p></div><button type="button" class="ns-x" data-act="cerrar-hub" aria-label="Cerrar">${svg('x')}</button></div>
   <div class="ns-hub-list">${h.items.map(([t, d, fn, keep, cls], i) => `<button type="button" class="ns-hub-item${cls ? ' ns-' + cls : ''}" data-i="${i}"${fn ? '' : ' disabled aria-disabled="true"'}><span><b>${esc(t)}${cls === 'tr' ? '<em class="ns-tr-pill">Revista</em>' : ''}</b><small>${esc(typeof d === 'function' ? d() : d)}</small></span>${fn ? `<span class="ns-chev" aria-hidden="true">${svg('chev')}</span>` : '<em class="ns-nd">No disponible</em>'}</button>`).join('')}</div>`;
   sheets.closeAll('hub');
-  hubEl.classList.add('open'); playEnter(hubEl); syncScrim(); pushBack();
+  hubEl.classList.add('open'); playEnter(hubEl); syncScrim();
   hubEl.querySelector('.ns-hub-item:not([disabled])')?.focus({preventScroll: true});
 }
 function cerrarHub() { hubEl.hidden = true; hubEl.classList.remove('open'); state.hub = null; syncScrim(); }
@@ -227,6 +354,18 @@ function card(emo, t, body, extra = '') { return `<section class="ns-card"><div 
 const chip = (cls, t) => `<span class="ns-chip ns-c-${cls}">${esc(t)}</span>`;
 let avisoNota = false;
 let volverInicioTrasMando = false;
+let readMando = () => null;
+let renderedPendingMando;
+
+function refreshPendingChats() {
+  const container = inicioEl?.querySelector('[data-pending-chats]');
+  if (!container) return;
+  const mando = readMando();
+  if (mando === renderedPendingMando) return;
+  renderedPendingMando = mando;
+  container.innerHTML = pendingChatsHtml(mando);
+}
+
 export function renderInicio() {
   const n = waitCount(); const u = ultimo(); const caps = capturas().slice().reverse();
   const nombre = Object.fromEntries(MODULOS);
@@ -257,13 +396,16 @@ export function renderInicio() {
   ${card('🔖', '¿En qué me quedé?', quede)}
   ${card('✅', 'Espera tu OK', espera, n ? chip('wait', 'Te espera') : chip('ok', 'Al día'))}
   ${card('📅', 'Agenda inmediata', agenda, mandoAbierto ? '' : chip('mut', 'Bloqueada'))}
+  ${card('💬', 'Pendientes con chat', '<div data-pending-chats></div>')}
   ${card('📶', 'Conexión', `<p class="ns-para">Solo informa el estado de la oficina. No abre ningún menú.</p><p class="ns-t">${esc(src)}</p><p class="ns-s">Última señal: ${esc(sig)}</p>`, conectado ? chip('ok', 'Conectado') : chip('wait', 'Revisar'))}
   <section class="ns-card ns-tr"><div class="ns-ch"><img class="ns-emo ns-tr-logo" src="${((typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.BASE_URL) || './').replace(/\/?$/, '/')}tinta-rosa-logo-icono-96.png" width="20" height="20" alt="Tinta Rosa"><h3>Tinta Rosa</h3></div><p class="ns-para">Semana, historial, pendientes y estadísticas de la revista. El botón abre el Registro.</p><div class="ns-row-btns"><button type="button" class="ns-btn tr" data-act="tinta">Abrir Registro</button></div></section>
   <section class="ns-card ns-of"><div class="ns-ch"><span class="ns-emo" aria-hidden="true">🏢</span><h3>Oficina 3D</h3></div><p class="ns-para">Vuelve al edificio o abre el resumen completo de la oficina.</p><p class="ns-s">${esc(txt('#bot-count') || '16 bots')}</p><div class="ns-row-btns"><button type="button" class="ns-btn p" data-act="cerrar-inicio">Ver la oficina</button><button type="button" class="ns-btn" data-act="resumen">Resumen completo</button></div></section>
   <details class="ns-card ns-later"><summary>Más adelante · Fase 2</summary><p><b>Prioridades de hoy</b> no aparece como tarjeta porque todavía no hay una fuente de prioridades. Llega con Tareas y Bandeja en la Fase 2.</p></details>
   </div></div>`;
+  renderedPendingMando = undefined;
+  refreshPendingChats();
 }
-function abrirInicio() { renderInicio(); sheets.closeAll('inicio'); inicioEl.hidden = false; inicioEl.classList.add('open'); state.activo = 'inicio'; pushBack(); }
+function abrirInicio() { renderInicio(); sheets.closeAll('inicio'); inicioEl.hidden = false; inicioEl.classList.add('open'); state.activo = 'inicio'; }
 function cerrarInicio() { inicioEl.hidden = true; inicioEl.classList.remove('open'); if (state.activo === 'inicio') state.activo = 'oficina'; renderNav(); }
 
 /* ---- Inmersivo ---- */
@@ -275,7 +417,8 @@ export function setInmersivo(on) {
 
 function stopper(el) { for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'wheel']) el.addEventListener(ev, e => e.stopPropagation(), {passive: true}); }
 
-export function mountNavShell() {
+export function mountNavShell({getMando = () => null} = {}) {
+  readMando = getMando;
   if (document.getElementById('ns-root')) return;
   document.body.classList.add('ns-on');
   root = document.createElement('div'); root.id = 'ns-root'; root.className = 'ns-root';
@@ -283,7 +426,7 @@ export function mountNavShell() {
   <div class="ns-scrim" hidden></div>
   <nav id="ns-drawer" class="ns-drawer" hidden aria-label="Menú principal" role="dialog" aria-modal="false">
     <div class="ns-dh"><div class="ns-dh-txt"><span class="ns-eyebrow">Menú · Navegación</span><span class="ns-s">La cámara no se mueve</span></div>
-      <div class="ns-dh-acts"><button type="button" class="ns-btn sm" data-act="fijar" aria-pressed="false" title="Fijar menú">${svg('pin')}<span>Fijar</span></button>
+      <div class="ns-dh-acts"><button type="button" class="ns-btn sm" data-act="fijar" aria-pressed="false" aria-label="Fijar menú" title="Fijar menú">${svg('pin')}</button>
       <button type="button" class="ns-x" data-act="cerrar" aria-label="Cerrar menú">${svg('x')}</button></div></div>
     <div class="ns-list"></div>
     <div class="ns-dfoot"><button type="button" class="ns-btn" data-act="inmersivo">${svg('full')}<span>Inmersivo</span></button><button type="button" class="ns-btn" data-act="modo">${svg('menu')}<span>Tipo de menú</span></button></div>
@@ -301,8 +444,7 @@ export function mountNavShell() {
   fab.type = 'button'; fab.className = 'ns-fab';
   fab.setAttribute('aria-label', 'Abrir menú'); fab.setAttribute('aria-expanded', 'false'); fab.setAttribute('aria-controls', 'ns-drawer');
   fab.innerHTML = `${svg('menu')}<em class="ns-dot wait-badge" hidden></em>`;
-  const hdr = $('.chrome-primary');
-  if (hdr) hdr.appendChild(fab); else root.prepend(fab); drawer = root.querySelector('.ns-drawer'); rail = root.querySelector('.ns-rail');
+  root.prepend(fab); drawer = root.querySelector('.ns-drawer'); rail = root.querySelector('.ns-rail');
   hubEl = root.querySelector('.ns-hub'); inicioEl = root.querySelector('.ns-inicio'); scrim = root.querySelector('.ns-scrim'); salir = root.querySelector('.ns-salir');
   luzBtn = document.createElement('button');
   luzBtn.type = 'button'; luzBtn.className = 'ns-luz';
@@ -381,7 +523,7 @@ export function mountNavShell() {
     if (mqBars.addEventListener) mqBars.addEventListener('change', syncVistaToolbarHost);
     else mqBars.addListener(syncVistaToolbarHost);
   }
-  const alternarMenu = opener => { if (state.abierto) { navStack.length = 0; sheets.close('nav'); } else { navStack.length = 0; sheets.closeAll('nav'); abrirMenu(opener); } };
+  const alternarMenu = opener => { menuParent = false; if (state.abierto) { navStack.length = 0; sheets.close('nav'); } else { navStack.length = 0; sheets.closeAll('nav'); abrirMenu(opener); } };
   tabMenu.addEventListener('click', () => alternarMenu(tabMenu));
   for (const el of [drawer, rail, hubEl, inicioEl, fab, salir, luzBtn, tabbar]) stopper(el);
   /* Tocar fuera (scrim) cierra todo el menú sin dejar caer el toque al 3D ni al botón. */
@@ -405,7 +547,12 @@ export function mountNavShell() {
     if (!(d instanceof HTMLDialogElement) || !d.open) return;
     if (!e.clientX && !e.clientY) return;
     const r = d.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) cerrarTodoPorFuera();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+      // Only dismiss the dialog receiving the backdrop click (Mando can sit over Drive).
+      const name = sheets.openNames().find(name => name === 'mando' && d.id === 'mando-dialog');
+      if (name) sheets.close(name);
+      else if (d.id !== 'detail') d.close();
+    }
   }, true);
   /* Tocar fuera de hojas (p.ej. Proyectos, Mas, Equipo) limpia la pila para no reabrir al cerrar. */
   document.addEventListener('pointerdown', e => {
@@ -423,6 +570,7 @@ export function mountNavShell() {
   salir.addEventListener('click', () => setInmersivo(false));
   root.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t || !root.contains(t)) return;
+    if (t.dataset.bg) { bgEjecutar(t.dataset.bg); return; }
     if (t.dataset.mod) { irA(t.dataset.mod); return; }
     if (t.dataset.mas) { const m = drawer.querySelector('.ns-more'); if (m) { m.hidden = !m.hidden; t.setAttribute('aria-expanded', String(!m.hidden)); } return; }
     if (t.dataset.go) { const mod = t.dataset.go; cerrarInicio(); irA(mod, {from: {type: 'inicio'}}); return; }
@@ -466,18 +614,6 @@ export function mountNavShell() {
     else if (!inicioEl.hidden) { e.preventDefault(); cerrarInicio(); }
     else if (state.inmersivo) { e.preventDefault(); setInmersivo(false); }
   });
-  /* Atrás: tras cerrar la capa superior en history-back, regresa al menú/submenú anterior de la pila. */
-  addEventListener('popstate', () => {
-    if (state.inmersivo && !sheets.anyOpen() && !navStack.length) { setInmersivo(false); return; }
-    if (!navStack.length) return;
-    const stillOpen = sheets.anyOpen() || !!document.querySelector('dialog[open]') || document.body.classList.contains('equipo-abierto');
-    if (stillOpen) return;
-    const prev = navStack.pop();
-    if (prev?.type === 'nav') abrirMenu(fab);
-    else if (prev?.type === 'hub') abrirHub(prev.id);
-    else if (prev?.type === 'inicio') abrirInicio();
-  });
-
   document.querySelector('#mando-dialog')?.addEventListener('close', () => {
     const volver = debeVolverAInicioTrasMando({solicitadoDesdeInicio: volverInicioTrasMando, desbloqueado: mandoEstaAbierto($('#mando-status'))});
     volverInicioTrasMando = false;
@@ -486,6 +622,15 @@ export function mountNavShell() {
   state.modo = modoInicial(); aplicarModo(); renderNav();
   let lastPhone = isPhoneNav();
   addEventListener('resize', () => { const p = isPhoneNav(); if (p !== lastPhone) { lastPhone = p; state.modo = modoInicial(); aplicarModo(); renderNav(); } });
-  if (pantallaInicial() === 'inicio' && !new URLSearchParams(location.search).has('abrir')) setTimeout(() => { if (!sheets.anyOpen()) abrirInicio(); }, 400);
-  globalThis.__atelierNav = {irA, setModo, setInmersivo, state, navStack, cerrarTodoPorFuera};
+  // BOCETO enfoque Ted: ya no abre en Inicio; la oficina abre directo en el piso de Ted (Inicio sigue en el menú).
+  globalThis.__atelierNav = {
+    irA, setModo, setInmersivo, state, navStack, cerrarTodoPorFuera, refreshPendingChats,
+    hasMenuParent: () => menuParent,
+    clearMenuParent() { menuParent = false; },
+    restoreMenuParent() {
+      if (!menuParent || sheets.anyOpen('nav')) return;
+      menuParent = false;
+      abrirMenu(isPhoneNav() ? tabMenu : fab);
+    },
+  };
 }

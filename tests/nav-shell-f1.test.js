@@ -67,7 +67,7 @@ test('F1b: pila de historial (navStack) y cierre completo al tocar fuera', () =>
 test('F1b: sin el letrero oscuro de área en la pared del fondo (se conserva el neón de Piso 04)', () => {
   const sc = readFileSync(new URL('../src/scene.js', import.meta.url), 'utf8');
   assert.doesNotMatch(sc, /floors\[n\]\.name\.toUpperCase\(\).*-8\.64/);
-  assert.match(sc, /furnishTintaRosa/);
+  assert.match(sc, /n===4\?montarTintaRosa\(g,agendaGroup,M\.fabric\)/);
 });
 
 test('F1b: botón persistente de Día/Noche (luz) con vidrio y 4 px visible incluso en inmersivo', () => {
@@ -87,7 +87,7 @@ test('F1g: Más módulos en filas verticales (ya no carrusel), separador sin «D
   assert.doesNotMatch(css, /nav\.ns-drawer\{display:block\}/);
   assert.match(css, /\.ns-drawer \.ns-list\{[^}]*overflow-y:auto/);
   assert.match(css, /\.ns-drawer \.ns-dh,\.ns-drawer \.ns-dfoot\{flex:none\}/);
-  assert.match(css, /max-height:min\(calc\(100dvh - 24px\),521px\)/);
+  assert.match(css, /max-height:calc\(100dvh - 24px - env\(safe-area-inset-top\) - env\(safe-area-inset-bottom\)\)/);
   assert.doesNotMatch(src, /Más: Proyectos, Agenda, Archivo/);
 });
 
@@ -99,23 +99,18 @@ test('F1c: apertura ~200ms con prefers-reduced-motion, 4 px y acento (el vidrio 
   assert.match(css, /#bcd9ec/);
 });
 
-test('F1e: menú con fondo de El equipo (navy, sin blur 28px), líneas, texto secundario y botones', () => {
-  assert.match(css, /\.ns-drawer\{[^}]*background:rgba\(14,17,24,/);
-  assert.match(css, /\.ns-drawer\{[^}]*backdrop-filter:blur\(20px\) saturate\(1\.3\)/);
-  assert.doesNotMatch(css, /\.ns-drawer\{[^}]*blur\(28px\)/);
-  assert.match(css, /#485a6b/);
-  assert.match(css, /#344250/);
-  assert.match(css, /#b4c9d9/);
-  assert.match(css, /\.ns-drawer \.ns-btn:not\(\.p\):not\(\.tr\)[^}]*#314c62/);
-  assert.match(css, /#90a9bd/);
-  assert.match(css, /transition:transform 200ms/);
+test('0.28.0: cajón flotante de vidrio con tarjetas plegables y controles cuadrados', () => {
+  assert.match(css, /\.ns-drawer\{[^}]*background:linear-gradient\(180deg/);
+  assert.match(css, /\.ns-drawer\{[^}]*backdrop-filter:blur\(22px\) saturate\(135%\)/);
+  assert.match(css, /\.ns-drawer\{[^}]*border-radius:22px/);
+  assert.match(css, /\.ns-drawer \.ns-dh-acts button\{[^}]*width:36px;[^}]*height:36px/);
+  assert.match(src, /<details class="bg-grupo"[^>]*>/);
+  assert.match(src, /<summary class="bg-tit">/);
+  assert.match(css, /\.bg-op \+ \.bg-op\{border-top:/);
 });
 
-test('F1f: fondo del menú y de .ns-hub un poco más transparente, mismo tono navy', () => {
-  assert.match(css, /\.ns-drawer\{[^}]*background:rgba\(14,17,24,\.74\)/);
+test('F1f: la hoja de módulo conserva el vidrio navy', () => {
   assert.match(css, /\.ns-hub\{[^}]*background:rgba\(14,17,24,\.74\)/);
-  assert.doesNotMatch(css, /\.ns-drawer\{[^}]*background:rgba\(14,17,24,\.86\)/);
-  assert.match(css, /\.ns-drawer\{[^}]*backdrop-filter:blur\(20px\) saturate\(1\.3\)/);
   assert.match(css, /\.ns-hub\{[^}]*backdrop-filter:blur\(20px\) saturate\(1\.3\)/);
 });
 

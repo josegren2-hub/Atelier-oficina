@@ -1,3 +1,4 @@
+import {botColor, tintStyle} from './bot-colors.js';
 /** Mission-control Equipo panel: dark, grouped by area/floor, folds on mobile. */
 import {floors, statusLabels} from './data.js';
 import {avatarPhotoUrl} from './avatar-photo.js';
@@ -29,7 +30,7 @@ export function renderEquipoHtml({bots = [], floors: floorList = floors, selecte
     for (const bot of group) {
       const on = bot.id === selected ? ' on' : '';
       const st = statusClass(bot.status);
-      html += `<button type="button" class="mc-bot${on}" data-id="${bot.id}" aria-pressed="${String(bot.id === selected)}">`
+      html += `<button type="button" class="mc-bot bot-tinted${on}"${tintStyle(botColor(bot.id))} data-id="${bot.id}" aria-pressed="${String(bot.id === selected)}">`
         + `<span class="mc-av"><img data-st="${bot.status || 'unknown'}" src="${avatarPhotoUrl(bot.id)}" alt="" width="24" height="24" loading="lazy"><span class="sd ${st}" aria-label="${statusLabels[bot.status] || statusText(bot.status)}"></span></span>`
         + `<span class="mc-name">${bot.name}</span><small>${statusText(bot.status)}</small></button>`;
     }

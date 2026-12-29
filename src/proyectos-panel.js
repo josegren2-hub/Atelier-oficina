@@ -1,3 +1,4 @@
+import {projectColor, tintStyle} from './bot-colors.js';
 /** Proyectos grandes sheet: decrypts public proyectos.enc with the same mando key. Never ships project data. */
 import {assertEncEnvelope, decryptEncJson} from './crypto-mando.js';
 import {avatarPhotoUrl} from './avatar-photo.js';
@@ -12,7 +13,7 @@ export function normalizeProyecto(row) {
   let estado = String(row.estado || row.status || 'En curso').trim();
   if (!PROYECTO_STATUSES.includes(estado)) estado = 'En curso';
   const bots = Array.isArray(row.bots) ? row.bots.map(b => String(b || '').trim()).filter(Boolean).slice(0, 6) : [];
-  return {id: String(row.id || nombre), nombre, estado, nota: String(row.nota || row.detalle || '').slice(0, 240), bots};
+  return {id: String(row.id || nombre), nombre, estado, area: String(row.area || row.departamento || ''), nota: String(row.nota || row.detalle || '').slice(0, 240), bots};
 }
 
 export async function loadProyectosEnc({url = PROYECTOS_URL, key, fetchImpl = fetch, subtle} = {}) {
@@ -95,7 +96,7 @@ export function mountProyectosPanel({getKey = () => null, onClose = () => {}, ge
       body = '<div class="proy-filtros" role="group" aria-label="Filtrar">' + F.map(([k, l, c]) => `<button type="button" data-pf="${k}" class="${filtro === k ? 'on' : ''}">${l}${k === 'Todos' ? '' : ' ' + c}</button>`).join('') + '</div>';
       const vis = ps.filter(p => filtro === 'Todos' || p.estado === filtro);
       body += '<ul class="proy-list">' + vis.map(p =>
-        `<li class="proy-row" data-estado="${p.estado}"><div class="proy-h"><strong>${p.nombre}</strong><span class="proy-st"><i class="sj-dot st-${tone[p.estado] || 'idle'}"></i>${p.estado === 'Esperando a Rob' ? 'Espera a Rob' : p.estado}</span></div>${p.nota ? `<small>${p.nota}</small>` : ''}${chips(p)}</li>`
+        `<li class="proy-row bot-tinted"${tintStyle(projectColor(p, responsableIds(p.bots, getBots())[0]))} data-estado="${p.estado}"><div class="proy-h"><strong>${p.nombre}</strong><span class="proy-st"><i class="sj-dot st-${tone[p.estado] || 'idle'}"></i>${p.estado === 'Esperando a Rob' ? 'Espera a Rob' : p.estado}</span></div>${p.nota ? `<small>${p.nota}</small>` : ''}${chips(p)}</li>`
       ).join('') + '</ul>';
       el.dataset.count = String(ps.length);
     }

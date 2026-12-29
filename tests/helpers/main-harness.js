@@ -1,7 +1,7 @@
 /**
  * A deliberately small DOM double for main.js orchestration tests, not a browser.
  * Loads the real index markup and runs main.js unchanged except for stripping its
- * static imports. Real data/roster/theme exports are injected; CSS, release notice,
+ * static imports and the export modifier. Real data/roster/theme exports are injected; CSS, release notice,
  * WebGL scene and command-center integration are stubbed. No network or sockets.
  * Does not emulate layout, rendering, hit testing, top-layer focus trapping,
  * asynchronous native dialog events or full DOM/HTML/CSS semantics.
@@ -151,7 +151,7 @@ export function createMainHarness({storage=createMemoryStorage()}={}){
  const source=fs.readFileSync(new URL('../../src/main.js',import.meta.url),'utf8');
  // Intentionally fail if future imports become multiline or dynamic rather than
  // quietly deleting application code. No application function is reimplemented.
- const executable=source.replace(/^import [^\n]+;\r?$/gm,'').replace(/await import\('\.\/scene\.js'\)/g,'Promise.resolve({createOffice:globalThis.__createOffice||createOffice})');
+ const executable=source.replace(/^import [^\n]+;\r?$/gm,'').replace(/^export (?=const getMando=)/m,'').replace(/await import\('\.\/scene\.js'\)/g,'Promise.resolve({createOffice:globalThis.__createOffice||createOffice})');
  if(/^\s*import\b/m.test(executable))throw new Error('Harness needs an explicit update for new import syntax');
  const historyStack=[{atelierBack:'inicio'}];
  const history={
@@ -168,6 +168,10 @@ export function createMainHarness({storage=createMemoryStorage()}={}){
   readNightPreference:()=>readNightPreference(storage),saveNightPreference:night=>saveNightPreference(night,storage),
   readSnapshot:async()=>{throw new Error('Harness: live fetch disabled');},
   mountReleaseNotice:()=>{},
+  mandoFeedTitles: {rutinas: 'Rutinas', productividad: 'Productividad', busqueda: 'Búsqueda'},
+  mountMandoFeed:()=>({open(){},close(){},isOpen(){return false;},refresh(){}}),
+  mountDriveFolders:()=>({open(){},close(){},isOpen(){return false;},refresh(){}}),
+  tintBot(){},
   mountCommandCenter:callbacks=>{commandCallbacks=callbacks;return command;},
   mountEquipoPanel:()=>({refresh(){},open(){},fold(){},isOpen(){return false;},destroy(){},element:{}}),
   mountSelectionLabels:()=>({refresh(){},destroy(){},element:{}}),
@@ -184,6 +188,7 @@ export function createMainHarness({storage=createMemoryStorage()}={}){
   postpone,
   rachaText,
   mountQuickReplies:()=>({refresh(){},root:{}}),
+  mountChatPrompt:()=>({refresh(){}}),
   mountFichaLocal:()=>({refresh(){},root:{}}),
   mountResumenPanel:()=>({open(){},close(){},isOpen(){return false;},refresh(){},rachaText:()=>'🔥'}),
   mountTintaRegistro:()=>({open(){},close(){},isOpen(){return false;},refresh(){},dialog:{addEventListener(){}}}),

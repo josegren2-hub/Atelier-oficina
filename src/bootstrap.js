@@ -1,7 +1,24 @@
 /** Entry: Solo lista skips Three.js; otherwise load the 3D office. */
+import {initAvatarVersions} from './avatar-photo.js';
+
+let avatarVersionsTimer;
+function startAvatarVersions() {
+  if (avatarVersionsTimer !== undefined) return;
+  let pending;
+  const refresh = () => {
+    pending ??= initAvatarVersions().finally(() => { pending = undefined; });
+  };
+  refresh();
+  avatarVersionsTimer = setInterval(refresh, 10 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refresh();
+  });
+}
+startAvatarVersions();
+
 const params = new URLSearchParams(location.search);
 const abrir = params.get('abrir');
-if (abrir === 'lista') {
+if (abrir === 'lista' && !params.has('integrada')) {
   try { localStorage.setItem('atelierVista', 'lista'); } catch {}
 } else if (abrir === '3d') {
   try { localStorage.setItem('atelierVista', '3d'); } catch {}
@@ -10,7 +27,9 @@ if (abrir === 'lista') {
 if (abrir === 'lista') {
   import('./lista-app.js');
 } else {
-  import('./ui-chrome.js').catch(()=>{}).finally(()=>import('./main.js').finally(()=>import('./nav-shell.js').then(m=>m.mountNavShell()).catch(()=>{})));
+  import('./ui-chrome.js').catch(()=>{}).finally(()=>import('./main.js')
+    .then(main=>main.getMando,()=>undefined)
+    .then(getMando=>import('./nav-shell.js').then(m=>m.mountNavShell({getMando})).catch(()=>{})));
 }
 
 function swScope() {

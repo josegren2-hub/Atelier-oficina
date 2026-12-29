@@ -50,7 +50,9 @@ export function normalizeUso(data, bots = officeBots) {
     rows.push({id: bot.id, name: bot.name, pct: Math.max(0, Math.min(100, pct))});
   }
   rows.sort((a, b) => b.pct - a.pct || a.name.localeCompare(b.name, 'es'));
-  return {semana_pct, actualizado, bots: rows};
+  const uso = {semana_pct, actualizado, bots: rows};
+  if (Array.isArray(data.ia_stats?.ias)) uso.ia_stats = data.ia_stats;
+  return uso;
 }
 
 export async function loadUsoEnc({url, key, fetchImpl = fetch, subtle, bots = officeBots} = {}) {

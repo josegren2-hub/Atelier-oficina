@@ -199,6 +199,7 @@ export function createEntorno(kind, {quality = 'alta'} = {}) {
   };
 
   /* ---------- proposals ---------- */
+  const SIN_EDIFICIOS = true; // enfoque Ted: sin edificios vecinos (aprobado por Rob)
   const blockAt = (cx, cz) => blocks.find((b) => cx >= b.x0 && cx <= b.x1 && cz >= b.z0 && cz <= b.z1);
   {
     items.car = items.car.filter((c) => c.z > -27); items.traffic = items.traffic.filter((t) => t.z > -27.5);
@@ -227,10 +228,10 @@ export function createEntorno(kind, {quality = 'alta'} = {}) {
     const life = (lx, lz, ry) => { const L = new Proto(mats); for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) L.box('wood', dx, 1.4, dz, .18, 2.8, .18, {worldUV: false});
       L.box('wood', 0, 2.85, 0, 2.8, .14, 2.8, {worldUV: false}); L.box('paint', 0, 3.75, 0, 2.2, 1.7, 2.2, {color: 0xe9e6de}); L.box('winGlass', 0, 3.95, 1.12, 1.4, .7, .04); L.box('accent', 0, 3.05, 0, 2.25, .12, 2.25);
       L.box('fabric', 0, 4.75, 0, 2.9, .12, 2.9, {color: 0xbcd9ec}); L.box('wood', 0, 1.3, 2.6, 1, .1, 3.4, {rx: .7, worldUV: false}); W.merge(L, mtx(lx, -1.55, lz, 0, ry, 0)); };
-    life(-4, MZ - 7, 0); life(-60, MZ - 7, 0);
+    if (!SIN_EDIFICIOS) { life(-4, MZ - 7, 0); life(-60, MZ - 7, 0); }
     // wooden pier into the sea with railings + 2 sailboats
     { const px = 20; W.slab('wood', px - 1.8, MZ - 34, px + 1.8, MZ - .5, Y.walk - .1, .25, {worldUV: true}); for (let z = MZ - 33; z < MZ; z += 3) for (const sx of [-1.7, 1.7]) { W.cyl('wood', px + sx, -1.2, z, .14, .14, 1.8, 6, {worldUV: false}); W.cyl('iron', px + sx, Y.walk + .45, z, .04, .04, .9, 5); }
-      for (const sx of [-1.7, 1.7]) W.box('wood', px + sx, Y.walk + .9, MZ - 17, .08, .08, 33, {worldUV: false}); W.box('paint', px, Y.walk + 1.4, MZ - 32, 3, 2.6, 2.6, {color: 0xe6e2d8}); W.box('roofTile', px, Y.walk + 2.85, MZ - 32, 3.6, .2, 3.2, {worldUV: false}); }
+      for (const sx of [-1.7, 1.7]) W.box('wood', px + sx, Y.walk + .9, MZ - 17, .08, .08, 33, {worldUV: false}); if (!SIN_EDIFICIOS) { W.box('paint', px, Y.walk + 1.4, MZ - 32, 3, 2.6, 2.6, {color: 0xe6e2d8}); W.box('roofTile', px, Y.walk + 2.85, MZ - 32, 3.6, .2, 3.2, {worldUV: false}); } }
     const boat = (bx, bz, ry, s) => { const B = new Proto(mats); const hull = new THREE.Shape(); hull.moveTo(-2.4, .6); hull.lineTo(2.6, .6); hull.quadraticCurveTo(2.2, -.1, 1.2, -.35); hull.lineTo(-2.0, -.35); hull.closePath();
       B.add('paint', new THREE.ExtrudeGeometry(hull, {depth: 1.4, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 2}), mtx(0, 0, -.7), 0xeeeae2, {worldUV: false}); B.box('wood', 0, .66, 0, 4.4, .06, 1.3, {worldUV: false}); B.box('accent', 0, .45, .82, 5, .1, .02); B.box('accent', 0, .45, -.82, 5, .1, .02);
       B.cyl('metal', .3, 3.6, 0, .05, .07, 6, 6); const sail = new THREE.BufferGeometry(); sail.setAttribute('position', new THREE.Float32BufferAttribute([.35, .9, 0, .35, 6.4, 0, -2.2, .95, 0, .25, 1.2, 0, .25, 5.8, 0, 2.3, 1.1, 0], 3)); sail.computeVertexNormals(); B.add('fabric', sail, null, 0xf2f0ea);
@@ -256,7 +257,8 @@ export function createEntorno(kind, {quality = 'alta'} = {}) {
       for (let x = b.ix0 + 2; x < b.ix1 - 1; x += 2) items.bollard.push({x, y: Y.walk, z: z1 - .6});
       W.box('stone', b.cx, Y.walk + .25, (z0 + z1) / 2 + 1, 10, .5, 3.2); W.box('pool', b.cx, Y.walk + .5, (z0 + z1) / 2 + 1, 9.4, .04, 2.6); for (let i = -4; i <= 4; i++) W.cyl('jet', b.cx + i, Y.walk + 1.0, (z0 + z1) / 2 + 1, .05, .08, 1, 5);
       items.lamp.push({x: b.ix0 + 1.2, y: Y.walk, z: (z0 + z1) / 2, ry: 0}, {x: b.ix1 - 1.2, y: Y.walk, z: (z0 + z1) / 2, ry: Math.PI}); };
-    const plan = [[-48, 2, 4, 'a'], [-48, 48, 5, 'b']];
+    const plan = SIN_EDIFICIOS ? [] : [[-48, 2, 4, 'a'], [-48, 48, 5, 'b']];
+    if (SIN_EDIFICIOS) { for (const [cx, cz] of [[-48, 2], [-48, 48]]) { const b = spot(cx, cz); if (b) parkBlock(b, {dense: .6}); } }
     for (const [cx, cz, floors, style] of plan) { const b = spot(cx, cz); if (!b) continue;
       const near = b.iz0 < 0; const tz0 = near ? b.iz0 + 15 : b.iz0 + 3, tz1 = b.iz1 - 3;
       if (near) explanada(b, b.iz0, b.iz0 + 13); else W.slab('pavers', b.ix0, b.iz0, b.ix1, b.iz1, Y.walk + .01, .1);
@@ -264,7 +266,7 @@ export function createEntorno(kind, {quality = 'alta'} = {}) {
       curtainTower(tx - tw / 2, tz0, tx + tw / 2, tz1, floors, {mull: style === 'b' ? 'mullionDark' : 'mullion', slab: style === 'b' ? 'slabDark' : 'slab', seed: cx * 7 + cz, setback: .8});
       for (const s of [-1, 1]) { const px = tx + s * (tw / 2 + 1.6); W.box('stone', px, Y.walk + .4, tz1 + 1.2, 2.2, .8, 2.2); W.box('soil', px, Y.walk + .81, tz1 + 1.2, 1.9, .04, 1.9, {worldUV: false}); palm(px, tz1 + 1.2, .85); } }
     { const b = spot(0, 48); if (b) parkBlock(b, {dense: .55}); const b2 = spot(48, 48); if (b2) parkBlock(b2, {dense: .5, fountainAt: [b2.cx, b2.cz]}); const b3 = spot(48, 2); if (b3) parkBlock(b3, {dense: .45, kioskAt: [b3.cx + 6, b3.cz - 4]}); }
-    for (const [cx, cz, f] of [[-112, 2, 6], [112, 2, 6], [-112, 48, 7], [112, 48, 7], [-48, 112, 8], [48, 112, 8], [0, 112, 6], [-112, 112, 8], [112, 112, 8]]) { const s = 12; curtainTower(cx - s, cz - s * .7, cx + s, cz + s * .7, f, {mull: (cx + cz) % 2 ? 'mullionDark' : 'mullion', slab: 'slab', seed: cx - cz}); W.slab('pavers', cx - s - 3, cz - s, cx + s + 3, cz + s, Y.walk, .25); }
+    for (const [cx, cz, f] of (SIN_EDIFICIOS ? [] : [[-112, 2, 6], [112, 2, 6], [-112, 48, 7], [112, 48, 7], [-48, 112, 8], [48, 112, 8], [0, 112, 6], [-112, 112, 8], [112, 112, 8]])) { const s = 12; curtainTower(cx - s, cz - s * .7, cx + s, cz + s * .7, f, {mull: (cx + cz) % 2 ? 'mullionDark' : 'mullion', slab: 'slab', seed: cx - cz}); W.slab('pavers', cx - s - 3, cz - s, cx + s + 3, cz + s, Y.walk, .25); }
     for (let i = 0; i < 30; i++) { const x = -20 + R() * 180, z = -20 + R() * 180; if (Math.max(Math.abs(x), Math.abs(z)) > 95) palm(x, z, 1); }
   }
   /* ---------- recorte de presupuesto (s17): piezas lejanas y diminutas que en el encuadre del celular no se distinguen ---------- */

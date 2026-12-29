@@ -1,65 +1,54 @@
-/**
- * Phone/browser Back closes ficha → pizarrón → equipo → zoom/floor stepwise
- * instead of leaving the page (Oficina-bots v17d behavior).
- */
-export function mountHistoryBack({
-  isDetailOpen = () => false,
-  closeDetail = () => {},
-  isPizarronOpen = () => false,
-  closePizarron = () => {},
-  isEquipoOpen = () => false,
-  foldEquipo = () => {},
-  isZoomedOrFloor = () => false,
-  resetView = () => {},
-  isCommandOpen = () => false,
-  closeCommand = () => {},
-  isMandoOpen = () => false,
-  closeMando = () => {},
-  isResumenOpen = () => false,
-  closeResumen = () => {},
-  isAnySheet = () => false,
-  closeAnySheet = () => {},
-} = {}) {
-  let popping = false;
-  const mark = () => {
-    if (popping) return;
-    try { globalThis.history?.pushState?.({atelierBack: Date.now()}, ''); } catch {}
-  };
+/** Keep one same-document entry per visible navigation level. */
+export function mountHistoryBack({readLayers, closeLayer, restoreParent = () => {}}) {
+  const previous = history.state?.atelierBack;
+  const owner = previous?.owner || String(performance.timeOrigin);
+  const stateAt = depth => ({...history.state, atelierBack: {owner, depth}});
+  const depthOf = state => state?.atelierBack?.owner === owner ? state.atelierBack.depth : -1;
+  let layers = [];
+  let depth = Math.max(0, previous?.depth ?? 0);
+  let pending = false;
+  let applying = false;
 
-  const hist = globalThis.history;
-  const win = globalThis;
-  try {
-    hist?.replaceState?.({atelierBack: 'inicio'}, '');
-    hist?.pushState?.({atelierBack: 'base'}, '');
-  } catch {}
-
-  function closeTop() {
-    if (isDetailOpen()) { closeDetail(); return true; }
-    if (isAnySheet()) { closeAnySheet(); return true; }
-    if (isResumenOpen()) { closeResumen(); return true; }
-    if (isMandoOpen()) { closeMando(); return true; }
-    if (isCommandOpen()) { closeCommand(); return true; }
-    if (isPizarronOpen()) { closePizarron(); return true; }
-    if (isEquipoOpen() && (typeof matchMedia !== 'function' || matchMedia('(max-width: 760px)').matches)) {
-      foldEquipo(); return true;
-    }
-    if (isZoomedOrFloor()) { resetView(); return true; }
-    return false;
+  if (!previous || previous.depth < 0) {
+    history.replaceState(stateAt(-1), '');
+    history.pushState(stateAt(0), '');
   }
 
-  function onPop() {
-    popping = true;
-    const closed = closeTop();
-    if (!closed || !hist?.state || hist.state.atelierBack === 'inicio') {
-      try { hist?.pushState?.({atelierBack: 'base'}, ''); } catch {}
+  function sync() {
+    if (pending || applying) return;
+    const next = readLayers();
+    if (next.length < depth) {
+      pending = true;
+      history.go(next.length - depth);
+      return;
     }
-    setTimeout(() => { popping = false; }, 40);
+    while (depth < next.length) history.pushState(stateAt(++depth), '');
+    layers = next;
   }
 
-  win.addEventListener?.('popstate', onPop);
+  function onPop(event) {
+    const target = depthOf(event.state);
+    if (target > depth) {
+      history.go(depth - target);
+      return;
+    }
+    const wasClosing = pending;
+    pending = false;
+    applying = true;
+    if (!wasClosing) {
+      for (const layer of layers.slice(Math.max(0, target)).reverse()) closeLayer(layer);
+    }
+    if (target < 0) history.pushState(stateAt(0), '');
+    depth = Math.max(0, target);
+    restoreParent(depth);
+    applying = false;
+    layers = readLayers();
+    sync();
+  }
 
-  return {
-    push: mark,
-    destroy() { win.removeEventListener?.('popstate', onPop); },
-  };
+  const observer = new MutationObserver(sync);
+  observer.observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['open', 'hidden', 'class']});
+  addEventListener('popstate', onPop);
+  sync();
+  return {sync, destroy() { observer.disconnect(); removeEventListener('popstate', onPop); }};
 }

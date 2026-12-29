@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {webcrypto} from 'node:crypto';
 import {bytesToB64} from '../src/crypto-mando.js';
-import {createMandoSession, liveTaskText, waitingFromLive, authorizationItems, previousTaskText, isProcessPhrase, humanProjectName} from '../src/mando-session.js';
+import {MANDO_ENDPOINTS, createMandoSession, localMandoUrl, liveTaskText, waitingFromLive, authorizationItems, previousTaskText, isProcessPhrase, humanProjectName} from '../src/mando-session.js';
 
 const subtle = webcrypto.subtle;
 
@@ -118,4 +118,64 @@ test('enrichBot exposes previousTask and mandoUso when unlocked', async () => {
   const locked = session.enrichBot({id: 'ted', name: 'Ted', status: 'working', task: 'x', stale: false, previousTask: null});
   assert.equal(locked.previousTask, null);
   assert.equal(locked.mandoUso, null);
+});
+
+test('Mando selects the site feed in localhost and /prueba, with a remote fallback', async t => {
+  const {enc} = await makeEnc('prueba', {bots: [], pendientes_hoy: []});
+  const host = 'josegren2-hub.github.io';
+  const preview = '/Atelier-oficina/prueba';
+  const cases = [
+    {hostname: '127.0.0.1', pathname: '/', base: '/preview/', local: '/preview/mando.enc'},
+    {hostname: host, pathname: preview + '/', base: './', local: preview + '/mando.enc'},
+    {hostname: host, pathname: preview + '/', base: preview + '/', local: preview + '/mando.enc', missing: true},
+    {hostname: host, pathname: '/Atelier-oficina/', base: './', local: null},
+  ];
+  for (const {hostname, pathname, base, local, missing} of cases) {
+    await t.test(`${hostname}${pathname}${missing ? ' (404)' : ''}`, async () => {
+      const urls = [];
+      const session = createMandoSession({
+        hostname, pathname, base, subtle, storage: null,
+        fetcher: async url => {
+          const path = url.split('?')[0];
+          urls.push(path);
+          if (path === MANDO_ENDPOINTS.tareas || (path === local && missing)) return {ok: false, status: 404};
+          return {ok: true, json: async () => enc};
+        },
+      });
+      try {
+        const snap = await session.unlock('prueba', {remember: false});
+        assert.equal(snap.unlocked, true);
+        assert.deepEqual(snap.mando.pendientes_hoy, []);
+        const expected = local ? [local] : [];
+        if (!local || missing) expected.push(MANDO_ENDPOINTS.mando);
+        assert.deepEqual(urls, [...expected, MANDO_ENDPOINTS.tareas]);
+      } finally {
+        session.lock();
+      }
+    });
+  }
+
+  assert.equal(localMandoUrl(host, './', preview), preview + '/mando.enc');
+  assert.equal(localMandoUrl(host, './', preview + '/subruta/'), preview + '/mando.enc');
+  assert.equal(localMandoUrl(host, './', preview + 's/'), null);
+});
+
+test('a preview feed with a different salt from tareas remains usable', async () => {
+  const {enc: mando} = await makeEnc('prueba', {bots: [], pendientes_hoy: []});
+  const {enc: tareas} = await makeEnc('prueba', {bots: {}});
+  const session = createMandoSession({
+    hostname: 'josegren2-hub.github.io', pathname: '/Atelier-oficina/prueba/',
+    subtle, storage: null,
+    fetcher: async url => ({ok: true, json: async () => url.includes('tareas.enc') ? tareas : mando}),
+  });
+  try {
+    await assert.rejects(session.unlock('otra clave', {remember: false}));
+    assert.equal(session.unlocked, false);
+    const state = await session.unlock('prueba', {remember: false});
+    assert.equal(state.unlocked, true);
+    assert.deepEqual(state.mando.pendientes_hoy, []);
+    assert.equal(state.tareas, null);
+  } finally {
+    session.lock();
+  }
 });

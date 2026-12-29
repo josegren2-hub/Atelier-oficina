@@ -10,6 +10,58 @@ export function chatHref(agente) {
   return `grokbot://app/v1/agent?id=${encodeURIComponent(agente)}`;
 }
 
+export const PROMPT_MAX_LENGTH = 1000;
+
+export function hasPromptText(text) {
+  return Boolean(text.slice(0, PROMPT_MAX_LENGTH).trim());
+}
+
+export function promptHref(agente, text) {
+  if (!agente || !hasPromptText(text)) return null;
+  // Avoid a lone surrogate if the limit cuts through an emoji.
+  const message = text.slice(0, PROMPT_MAX_LENGTH).replace(/[\uD800-\uDFFF]/gu, '\uFFFD');
+  return `grokbot://app/v1/prompt?id=${encodeURIComponent(agente)}&text=${encodeURIComponent(message)}`;
+}
+
+export function mountChatPrompt(root, getBot) {
+  const id = root.id;
+  root.innerHTML = `
+    <label for="${id}-text">Mensaje para el bot</label>
+    <textarea id="${id}-text" rows="3" maxlength="${PROMPT_MAX_LENGTH}" autocomplete="off"
+      aria-describedby="${id}-count ${id}-help"></textarea>
+    <div class="chat-prompt-meta">
+      <p id="${id}-help">Se abre el chat del bot con tu mensaje listo; tú lo envías.</p>
+      <span id="${id}-count"></span>
+    </div>
+    <button type="button" class="sj-btn" disabled>Escribir en Grok Bot</button>`;
+  const input = root.querySelector('textarea');
+  const count = root.querySelector('span');
+  const button = root.querySelector('button');
+  let botId;
+
+  function update() {
+    count.textContent = `${input.value.length} / ${PROMPT_MAX_LENGTH}`;
+    button.disabled = root.hidden || !hasPromptText(input.value);
+  }
+
+  function refresh(bot) {
+    root.hidden = bot?.mandoUnlocked !== true || !bot.agente;
+    if (root.hidden || bot?.id !== botId) input.value = '';
+    botId = bot?.id;
+    update();
+  }
+
+  input.addEventListener('input', update);
+  button.addEventListener('click', () => {
+    const bot = getBot();
+    if (root.hidden || bot?.id !== botId || bot?.mandoUnlocked !== true) return;
+    const href = promptHref(bot.agente, input.value);
+    if (href) location.href = href;
+  });
+  refresh(getBot());
+  return {refresh};
+}
+
 export async function copyAndOpenChat({agente, text, clipboard = navigator.clipboard, open = (u) => { location.href = u; }} = {}) {
   const href = chatHref(agente);
   if (!href) return {ok: false, reason: 'sin-agente'};

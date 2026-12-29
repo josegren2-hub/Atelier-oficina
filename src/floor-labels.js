@@ -1,12 +1,12 @@
 /** HTML pills for separated office views. Positions come from the scene each frame. */
 import {floors} from './data.js';
 import {floorCaption} from './view-layout.js';
-import {PIN, rectsOverlap} from './selection-labels.js';
+import {PIN, capsuleBox, capsuleWidth, firstPinName, rectsOverlap} from './selection-labels.js';
 export {FLOOR_LABEL_ANCHOR, floorLabelsShownFor, floorFramesVisible} from './view-layout.js';
 
 /** Vertical band free of header/floor chips (top) and the view toolbar/dock (bottom). */
 const TOP_CHROME = ['header', '#floors'];
-const BOTTOM_CHROME = ['#vista-toolbar', '#dock', '.ns-tabbar'];
+const BOTTOM_CHROME = ['#vista-toolbar', '#floors', '#dock', '.ns-tabbar'];
 
 export function mountFloorLabels(container) {
   const root = document.createElement('div');
@@ -21,6 +21,8 @@ export function mountFloorLabels(container) {
   });
   container.appendChild(root);
 
+  const pinMeasure = document.createElement('canvas').getContext('2d');
+  pinMeasure.font = PIN.font;
   const widths = [], heights = [];
   let pw = 0, lastW = -1, band = null, bandAt = 0;
   const doc = container.ownerDocument || (typeof document !== 'undefined' ? document : null);
@@ -43,7 +45,7 @@ export function mountFloorLabels(container) {
   }
   function update(points = [], pinItems = []) {
     // caja VISUAL del pin (foto + nombre); el título no recibe toques (pointer-events:none), así que no compite con la zona de toque
-    const pinBoxes = (pinItems || []).filter((it) => it && !it.hidden && Number.isFinite(it.x) && Number.isFinite(it.y)).map((it) => ({x: it.x - PIN.nameW / 2, y: it.y - (PIN.size + PIN.nameHBox), w: PIN.nameW, h: PIN.size + PIN.nameHBox}));
+    const pinBoxes = (pinItems || []).filter((it) => it && !it.hidden && Number.isFinite(it.x) && Number.isFinite(it.y)).map((it) => capsuleBox(it, capsuleWidth(pinMeasure, firstPinName(it.name || it.id || ''))));
     let b = null;
     pills.forEach((el, i) => {
       const p = points[i];

@@ -23,6 +23,23 @@ async function fetchEnc(url, fetcher = fetch) {
   return enc;
 }
 
+export function localMandoUrl(hostname, base = import.meta.env?.BASE_URL || './', pathname = '') {
+  if (['localhost', '127.0.0.1', '[::1]'].includes(hostname)) {
+    return `${base.replace(/\/?$/, '/')}mando.enc`;
+  }
+  const previewRoot = pathname.match(/^.*?\/prueba(?=\/|$)/)?.[0];
+  if (!previewRoot) return null;
+  // A relative Vite base must also resolve inside the preview on a URL without a trailing slash.
+  const root = base === './' || base === '' ? previewRoot : base;
+  return `${root.replace(/\/?$/, '/')}mando.enc`;
+}
+
+export async function loadMandoFeed(name, key, {fetcher = fetch, subtle, base = import.meta.env?.BASE_URL || './'} = {}) {
+  if (!key) throw new Error('mando-locked');
+  const enc = await fetchEnc(`${base.replace(/\/?$/, '/')}${name}.enc`, fetcher);
+  return decryptEncJson(key, enc, subtle);
+}
+
 function ageLabel(generado) {
   const g = Date.parse(generado);
   if (!Number.isFinite(g)) return '';
@@ -157,6 +174,9 @@ export function createMandoSession({
   storage = globalThis.localStorage,
   subtle = globalThis.crypto?.subtle,
   onChange = () => {},
+  hostname = globalThis.location?.hostname,
+  pathname = globalThis.location?.pathname,
+  base,
 } = {}) {
   let key = null;
   let mandoEnc = null;
@@ -166,6 +186,15 @@ export function createMandoSession({
   let remembered = false;
   let error = null;
   let timers = [];
+  let generation = 0;
+  const localUrl = localMandoUrl(hostname, base, pathname);
+
+  async function fetchMando() {
+    if (localUrl) {
+      try { return await fetchEnc(localUrl, fetcher); } catch { /* Fall back if the local feed is unavailable. */ }
+    }
+    return fetchEnc(MANDO_ENDPOINTS.mando, fetcher);
+  }
 
   function snapshot() {
     return {
@@ -191,20 +220,25 @@ export function createMandoSession({
 
   async function loadTareas() {
     if (!key || !mandoEnc) return;
+    const currentKey = key;
+    const salt = mandoEnc.salt;
     const enc = await fetchEnc(MANDO_ENDPOINTS.tareas, fetcher);
-    if (enc.salt !== mandoEnc.salt) throw new Error('tareas.enc y mando.enc no comparten sal');
-    tareas = await decryptEncJson(key, enc, subtle);
+    if (enc.salt !== salt) throw new Error('tareas.enc y mando.enc no comparten sal');
+    const data = await decryptEncJson(currentKey, enc, subtle);
+    if (key === currentKey) tareas = data;
   }
 
-  async function loadMandoWithKey(nextKey) {
-    mandoEnc = await fetchEnc(MANDO_ENDPOINTS.mando, fetcher);
-    const data = await decryptEncJson(nextKey, mandoEnc, subtle);
+  async function loadMandoWithKey(nextKey, enc, request) {
+    const data = await decryptEncJson(nextKey, enc, subtle);
+    if (request !== generation) return snapshot();
     if (!data || !Array.isArray(data.bots)) throw new Error('mando.enc sin bots');
+    mandoEnc = enc;
     key = nextKey;
     mando = data;
     unlocked = true;
     error = null;
-    await loadTareas().catch(() => { tareas = null; });
+    await loadTareas().catch(() => { if (key === nextKey) tareas = null; });
+    if (request !== generation) return snapshot();
     clearTimers();
     timers.push(setInterval(() => { loadTareas().then(emit).catch(() => {}); }, TAREAS_POLL_MS));
     timers.push(setInterval(() => { refresh().catch(() => {}); }, MANDO_POLL_MS));
@@ -213,13 +247,15 @@ export function createMandoSession({
   }
 
   async function unlock(passphrase, {remember = true} = {}) {
-    const enc = await fetchEnc(MANDO_ENDPOINTS.mando, fetcher);
+    const request = ++generation;
+    const enc = await fetchMando();
     const nextKey = await deriveMandoKey(passphrase, enc, subtle);
-    mandoEnc = enc;
-    await loadMandoWithKey(nextKey);
+    const raw = remember && storage ? await exportRawKey(nextKey, subtle) : null;
+    await loadMandoWithKey(nextKey, enc, request);
+    if (request !== generation) return snapshot();
     remembered = !!remember && !!storage;
     if (remembered) {
-      storage.setItem(LS_KEY, JSON.stringify({salt: enc.salt, k: await exportRawKey(nextKey, subtle)}));
+      storage.setItem(LS_KEY, JSON.stringify({salt: enc.salt, k: raw}));
     } else if (storage) {
       storage.removeItem(LS_KEY);
     }
@@ -231,13 +267,15 @@ export function createMandoSession({
     let saved;
     try { saved = JSON.parse(storage.getItem(LS_KEY) || 'null'); } catch { saved = null; }
     if (!saved?.salt || !saved?.k) return snapshot();
+    const request = ++generation;
     try {
-      const enc = await fetchEnc(MANDO_ENDPOINTS.mando, fetcher);
+      const enc = await fetchMando();
+      if (request !== generation) return snapshot();
       if (enc.salt !== saved.salt) throw new Error('sal distinta');
-      mandoEnc = enc;
       remembered = true;
-      await loadMandoWithKey(await importRawKey(saved.k, subtle));
+      await loadMandoWithKey(await importRawKey(saved.k, subtle), enc, request);
     } catch {
+      if (request !== generation) return snapshot();
       storage.removeItem(LS_KEY);
       remembered = false;
       key = null; mando = null; tareas = null; unlocked = false;
@@ -249,10 +287,13 @@ export function createMandoSession({
 
   async function refresh() {
     if (!key) return snapshot();
-    return loadMandoWithKey(key);
+    const currentKey = key;
+    const request = generation;
+    return loadMandoWithKey(currentKey, await fetchMando(), request);
   }
 
   function lock() {
+    generation++;
     clearTimers();
     key = null; mando = null; tareas = null; mandoEnc = null; unlocked = false; remembered = false; error = null;
     try { storage?.removeItem(LS_KEY); } catch {}

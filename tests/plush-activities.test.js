@@ -5,7 +5,7 @@ import {createAvatarModels, AVATAR_MAP, ACTIVITY_CLIPS} from '../src/avatar-mode
 const bodyOf=visual=>visual.children[0].children[0].children[0];
 
 test('per-bot activities do not leak to peers, accept before attachment and clear deterministically',async()=>{
- const models=createAvatarModels(),a=new THREE.Group(),b=new THREE.Group();
+ const models=createAvatarModels({chibi:false}),a=new THREE.Group(),b=new THREE.Group();
  models.setActivity('ted',{clip:'walk',phase:.2});await models.attach({id:'ted'},a);await models.attach({id:'luna'},b);
  models.update(1);const ar=bodyOf(a).userData.plushRig,br=bodyOf(b).userData.plushRig;
  assert.notEqual(ar.feet[0].rotation.x,0);assert.equal(br.feet[0].rotation.x,0);
@@ -19,7 +19,7 @@ test('per-bot activities do not leak to peers, accept before attachment and clea
 });
 
 test('all 16 plush rigs show distinct poses, freeze reduced motion, retain footprint and host',async()=>{
- const models=createAvatarModels({visualHeight:1.35}),entries=[];
+ const models=createAvatarModels({chibi:false,visualHeight:1.35}),entries=[];
  for(const id of Object.keys(AVATAR_MAP)){
   const host=new THREE.Group(),visual=new THREE.Group();host.add(visual);host.position.set(4,2,-6);host.rotation.y=.31;await models.attach({id},visual);entries.push({id,host,visual});
  }
@@ -43,7 +43,7 @@ test('all 16 plush rigs show distinct poses, freeze reduced motion, retain footp
 });
 
 test('seated torso support aligns with cushion instead of sinking into chair; feet project forward',async()=>{
- const models=createAvatarModels({visualHeight:1.35});
+ const models=createAvatarModels({chibi:false,visualHeight:1.35});
  assert.equal(models.getSeatSupport('ted'),null);
  for(const id of Object.keys(AVATAR_MAP)){
   const host=new THREE.Group(),visual=new THREE.Group();host.add(visual);host.position.set(2,.3,-4);host.rotation.y=Math.PI;

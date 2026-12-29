@@ -1,39 +1,74 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mountHistoryBack} from '../src/history-back.js';
+import {createSheetManager} from '../src/ui-sheets.js';
 
-test('history back closes layers in order without leaving', () => {
+test('Atrás cierra el desbloqueo y luego la hoja cifrada antes de volver al menú', t => {
+  const sheets = createSheetManager();
   const calls = [];
-  let detail=true, piz=false, equipo=true, zoom=true, cmd=false, mando=false;
-  const states = [];
+  const layers = new Set();
+  for (const name of ['nav', 'busqueda', 'mando']) sheets.register(name, {
+    open: () => layers.add(name),
+    close: () => { layers.delete(name); calls.push(name); },
+    isOpen: () => layers.has(name),
+  });
+  const stack = [null];
+  let index = 0;
+  let observer;
+  let onPopState;
   const hist = {
-    stack: [{atelierBack:'inicio'}, {atelierBack:'base'}],
-    replaceState(s){this.stack[0]=s;},
-    pushState(s){this.stack.push(s);},
-    get state(){return this.stack.at(-1);},
+    replaceState(state) { stack[index] = state; },
+    pushState(state) { stack.splice(++index, Infinity, state); },
+    get state() { return stack[index]; },
+    go(delta) { index += delta; onPopState({state: this.state}); },
   };
-  globalThis.history = hist;
-  globalThis.addEventListener = (type, fn) => { if(type==='popstate') globalThis.__pop = fn; };
-  globalThis.removeEventListener = () => {};
-  globalThis.matchMedia = () => ({matches: true});
-
-  const hb = mountHistoryBack({
-    isDetailOpen:()=>detail, closeDetail:()=>{detail=false;calls.push('detail');},
-    isPizarronOpen:()=>piz, closePizarron:()=>{piz=false;calls.push('piz');},
-    isEquipoOpen:()=>equipo, foldEquipo:()=>{equipo=false;calls.push('equipo');},
-    isZoomedOrFloor:()=>zoom, resetView:()=>{zoom=false;calls.push('zoom');},
-    isCommandOpen:()=>cmd, closeCommand:()=>{cmd=false;calls.push('cmd');},
-    isMandoOpen:()=>mando, closeMando:()=>{mando=false;calls.push('mando');},
+  const globals = {
+    history: hist, document: {body: {}},
+    addEventListener(type, fn) { if (type === 'popstate') onPopState = fn; },
+    removeEventListener() {},
+    MutationObserver: class {
+      constructor(fn) { observer = fn; }
+      observe() {}
+      disconnect() {}
+    },
+  };
+  const saved = Object.fromEntries(Object.keys(globals).map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
+  for (const [name, value] of Object.entries(globals)) Object.defineProperty(globalThis, name, {value, configurable: true});
+  let back;
+  t.after(() => {
+    back?.destroy();
+    for (const [name, descriptor] of Object.entries(saved)) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else delete globalThis[name];
+    }
   });
 
-  // simulate back presses
-  globalThis.__pop();
-  assert.deepEqual(calls, ['detail']);
-  globalThis.__pop();
-  assert.deepEqual(calls, ['detail','equipo']); // mobile folds equipo before zoom
-  globalThis.__pop();
-  assert.deepEqual(calls, ['detail','equipo','zoom']);
-  globalThis.__pop(); // nothing left — still pushes base
-  assert.ok(hist.stack.length >= 2);
-  hb.destroy();
+  let menuParent = true;
+  back = mountHistoryBack({
+    readLayers: () => menuParent ? ['nav', ...sheets.openNames()] : sheets.openNames(),
+    closeLayer: name => sheets.close(name),
+    restoreParent(depth) {
+      if (depth === 1 && menuParent && !sheets.anyOpen()) {
+        menuParent = false;
+        sheets.open('nav');
+      }
+    },
+  });
+  sheets.open('busqueda');
+  observer();
+  layers.add('mando');
+  observer();
+  assert.equal(hist.state.atelierBack.depth, 3);
+
+  hist.go(-1);
+  assert.deepEqual(calls, ['mando']);
+  assert.deepEqual(sheets.openNames(), ['busqueda']);
+
+  hist.go(-1);
+  assert.deepEqual(calls, ['mando', 'busqueda']);
+  assert.deepEqual(sheets.openNames(), ['nav']);
+
+  hist.go(-1);
+  assert.deepEqual(calls, ['mando', 'busqueda', 'nav']);
+  assert.equal(hist.state.atelierBack.depth, 0);
 });

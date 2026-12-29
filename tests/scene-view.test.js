@@ -54,8 +54,10 @@ test('scene retains agenda targets outside batching and hides perimeter in isola
  const scene=readFileSync(new URL('../src/scene.js',import.meta.url),'utf8');
  assert.match(scene,/onAssets=\(\)=>\{\},onAgenda=\(\)=>\{\},onFloor=\(\)=>\{\}/);
  assert.match(scene,/panel.userData.agenda=id;panel.userData.assetSlot=true/);
- assert.match(scene,/agendaScreen\(g,'ted'/);
- assert.match(scene,/agendaScreen\(g,'julian'/);
+ assert.match(scene,/montarPenthouseTed\(g,agendaGroup\)/);
+ assert.match(scene,/montarJuridico\(g,agendaGroup,M\.fabric\)/);
+ const juridico=readFileSync(new URL('../src/juridico-ref/pantallas.js',import.meta.url),'utf8');
+ assert.match(juridico,/display\(agendaGroup\(g, 'julian'\)/);
  assert.match(scene,/onAgenda\(node.userData.agenda\)/);
  assert.match(scene,/structures.forEach\(g=>g.visible=f<0\)/);
  assert.match(scene,/new Set\(\[\.\.\.facades,\.\.\.structures\]\)/);

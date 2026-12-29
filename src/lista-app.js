@@ -1,5 +1,8 @@
+import {botColor, tintStyle} from './bot-colors.js';
 /** Vista Solo lista — sin Three/WebGL. */
 import './style.css';
+import './paleta-d.css';
+import {tintBot} from './bot-colors.js';
 import {bindSwipeToClose} from './ui-sheets.js';
 import {mountReleaseNotice} from './release-notice.js';
 import {bots as catalog, floors, disconnectedSnapshot, statusLabels} from './data.js';
@@ -11,7 +14,7 @@ import {createMandoSession} from './mando-session.js';
 import {DEPARTMENTS, departmentOf} from './departments.js';
 import {filterWaiting, isPostponed, postpone} from './local-waiting.js';
 import {getNote, setNote} from './local-notes.js';
-import {QUICK_REPLIES, chatHref, copyAndOpenChat} from './quick-replies.js';
+import {QUICK_REPLIES, chatHref, copyAndOpenChat, mountChatPrompt} from './quick-replies.js';
 import {mountResumenPanel, rachaText} from './resumen-panel.js';
 import {mountStaleBanner} from './stale-banner.js';
 import {avatarPhotoUrl} from './avatar-photo.js';
@@ -121,7 +124,7 @@ function paint() {
     for (const b of rows) {
       const dot = b.callado ? 'callado' : b.status;
       const sub = [statusLabels[b.status] || 'Sin señal', b.resumen || b.task].filter(Boolean).join(' · ');
-      html += `<button type="button" class="lista-row sj-lrow" data-id="${b.id}">
+      html += `<button type="button" class="lista-row sj-lrow bot-tinted"${tintStyle(botColor(b.id))} data-id="${b.id}">
         <img class="av" data-st="${b.status || 'unknown'}" src="${avatarPhotoUrl(b.id)}" alt="" width="32" height="32" loading="lazy">
         <span class="lx"><b>${b.name}</b>
           <small><span class="status-dot status-${dot}" hidden></span>${sub}</small>
@@ -184,7 +187,7 @@ function fichaDatosHtml(b) {
 function closeListaFicha() {
   const card = document.getElementById('lista-ficha');
   const veil = document.getElementById('lista-ficha-veil');
-  if (card) { card.classList.remove('open'); card.hidden = true; }
+  if (card) { card.classList.remove('open'); card.hidden = true; card.querySelector('#lista-chat-prompt')?.remove(); }
   if (veil) { veil.hidden = true; }
 }
 
@@ -203,7 +206,7 @@ function openFicha(id) {
   if (!card) {
     card = document.createElement('aside');
     card.id = 'lista-ficha';
-    card.className = 'ficha-flotante glass-card lista-ficha-card';
+    card.className = 'ficha-flotante glass-card lista-ficha-card bot-tinted';
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-label', 'Ficha del bot');
     document.body.appendChild(card);
@@ -211,7 +214,9 @@ function openFicha(id) {
   }
   const waiting = b.status === 'review' && !b.stale;
   const st = statusLabels[b.status] || 'Sin señal';
+  const canChat = b.mandoUnlocked === true && Boolean(b.agente);
   card.hidden = false;
+  tintBot(card, b.id);
   card.innerHTML = `
     <button type="button" class="icon-btn ficha-x" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <img class="ficha-av" data-st="${b.status || 'unknown'}" src="${avatarPhotoUrl(b.id)}" alt="" width="112" height="112">
@@ -219,7 +224,7 @@ function openFicha(id) {
     <span class="ficha-role">${escTxt(b.role || '')} · ${escTxt(departmentOf(b.id))}</span>
     <span class="ficha-st st-${b.status || 'unknown'}">${escTxt(st)}</span>
     <div class="ficha-datos">${fichaDatosHtml(b)}</div>
-    ${b.agente ? `<p class="ficha-actions"><a class="mir sj-btn gold" href="${chatHref(b.agente)}" id="lista-chat">Abrir chat</a></p>` : '<p class="muted">Chat con mando desbloqueado.</p>'}
+    ${canChat ? `<p class="ficha-actions"><a class="mir sj-btn gold" href="${chatHref(b.agente)}" id="lista-chat">Abrir chat</a></p><div id="lista-chat-prompt" class="chat-prompt" hidden></div>` : '<p class="muted">Chat con mando desbloqueado.</p>'}
     ${waiting && b.agente ? `<p class="v16rr">${QUICK_REPLIES.map(([l]) => `<button type="button" class="btn-slim" data-qr="${l}">${l}</button>`).join('')}</p>` : ''}
     ${waiting ? `<p class="v15pp"><button type="button" class="btn-slim" data-pos="3h">Posponer 3 h</button> <button type="button" class="btn-slim" data-pos="manana">Hasta mañana</button>${isPostponed(b) ? ' <span class="muted">(pospuesto)</span>' : ''}</p>` : ''}
     <details class="v15nota" ${getNote(b.id) ? 'open' : ''}><summary>Nota privada</summary>
@@ -228,6 +233,7 @@ function openFicha(id) {
   veil.hidden = false;
   requestAnimationFrame(() => card.classList.add('open'));
   card.querySelector('[data-close]').onclick = closeListaFicha;
+  if (canChat) mountChatPrompt(card.querySelector('#lista-chat-prompt'), () => snapshot.bots.find(bot => bot.id === id));
   card.querySelector('#lista-chat')?.addEventListener('click', (e) => {
     e.preventDefault();
     copyAndOpenChat({agente: b.agente});
@@ -265,7 +271,9 @@ document.getElementById('lista-body').addEventListener('click', (e) => {
   const row = e.target.closest('[data-id]');
   if (row) openFicha(row.dataset.id);
 });
+const integrada = new URLSearchParams(location.search).get('integrada') === '1' && parent !== window;
 function goTo3d() {
+  if (integrada) { parent.postMessage('atelier-lista-close', location.origin); return; }
   try { localStorage.setItem('atelierVista', '3d'); } catch {}
   const u = new URL(location.href);
   u.searchParams.delete('abrir');
@@ -286,6 +294,7 @@ document.getElementById('lista-to-3d').onclick = goTo3d;
 document.getElementById('lista-back').onclick = goTo3d;
 
 (function setupListaHistory() {
+  if (integrada) return;
   const u = new URL(location.href);
   try {
     if (!history.state || !history.state.atelierLista) {

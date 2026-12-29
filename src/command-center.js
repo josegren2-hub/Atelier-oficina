@@ -1,5 +1,7 @@
-import {buildPizarronModel} from './pizarron.js';
-import {renderAgendaCalendario} from './agenda-calendario.js';
+import {tintBot} from './bot-colors.js';
+import {chatHref, copyAndOpenChat} from './quick-replies.js';
+import {buildPizarronModel, mergeAgenda} from './pizarron.js';
+import {addDays, renderAgendaCalendario, ymdChihuahua} from './agenda-calendario.js';
 import {isPostponed} from './local-waiting.js';
 import {avatarPhotoUrl} from './avatar-photo.js';
 /** Read-only command center. Import command-center.css in the application entry. */
@@ -34,15 +36,24 @@ export function commandCenterModel(snapshot = {}) {
 }
 /** s11: «Actualizado 1:34 a.m.» (con fecha si no es de hoy), hora de Chihuahua. */
 function updatedText(v){if(!Number.isFinite(Date.parse(v)))return 'sin hora';const d=new Date(v);const h=d.toLocaleTimeString('es-MX',{timeZone:'America/Chihuahua',hour:'numeric',minute:'2-digit'});return ymdChihuahua(d)===ymdChihuahua(new Date())?h:`${d.toLocaleDateString('es-MX',{timeZone:'America/Chihuahua',day:'numeric',month:'short'})}, ${h}`;}
-function ymdChihuahua(d){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chihuahua',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);const g=k=>p.find(x=>x.type===k)?.value;return `${g('year')}-${g('month')}-${g('day')}`;}
 export function filterTasks(tasks, {status='all',query='',botId=''}={}) {
   const q=normalized(query).trim();
   return tasks.filter(task=>(status==='all'||(status==='urgent'?task.urgent:task.status===status))&&(!botId||task.botId===botId)&&(!q||normalized(`${task.title} ${task.description} ${task.botId}`).includes(q)));
 }
+export function sentenceCase(text) {
+  const clean=text.trim();
+  if(!/\p{Lu}/u.test(clean)||/\p{Ll}/u.test(clean))return clean;
+  const acronyms=new Set(['IA','CEO','UACH','API','PDF','TI','UI','UX','HTML','CSS','PB']);
+  return clean.replace(/\p{Lu}+/gu,(word,index)=>{
+    if(acronyms.has(word))return word;
+    const lower=word.toLocaleLowerCase('es');
+    return !index||/[.!?]\s*$/.test(clean.slice(0,index))?word[0]+lower.slice(1):lower;
+  });
+}
 export function mountCommandCenter({getSnapshot=()=>({}),onChoose=()=>{},getMando=()=>null}={}) {
   const dialog=document.createElement('dialog');
   dialog.className='cc-dialog'; dialog.setAttribute('aria-label','Centro de mando');
-  dialog.innerHTML=`<header class="cc-header"><div><p class="cc-eyebrow">CENTRO DE MANDO</p><h2>Actividades</h2></div><button type="button" data-close aria-label="Cerrar centro de mando" class="sj-x">✕</button></header><nav class="cc-nav" aria-label="Secciones del centro de mando"><button type="button" data-section="tasks">Actividades</button><button type="button" data-section="agenda">Agendas</button></nav><div class="cc-source" role="status"></div><main class="cc-content"></main><footer class="cc-footer"><span>Solo consulta · no modifica tareas ni calendarios</span><button type="button" data-refresh>Actualizar vista</button></footer>`;
+  dialog.innerHTML=`<header class="cc-header"><h2>Centro de mando</h2><div class="cc-head-actions"><span class="cc-source" role="status"></span><button type="button" data-refresh aria-label="Actualizar vista" title="Actualizar vista">↻</button><button type="button" data-close aria-label="Cerrar centro de mando" class="sj-x">✕</button></div></header><nav class="cc-nav" aria-label="Secciones del centro de mando"><button type="button" data-section="tasks">Actividades</button><button type="button" data-section="agenda">Agendas</button></nav><main class="cc-content"></main>`;
   document.body.append(dialog);
   const content=dialog.querySelector('.cc-content'),source=dialog.querySelector('.cc-source');
   let section='tasks',status='all',query='',botId='',agendaId='ted',returnFocus=null,model=commandCenterModel(),readError=false,filtersOpen=false;
@@ -75,18 +86,40 @@ export function mountCommandCenter({getSnapshot=()=>({}),onChoose=()=>{},getMand
   function heading(title,description){const block=el('div',undefined,'cc-section-heading');block.append(el('h3',title));if(description)block.append(el('p',description,'cc-explainer'));content.append(block);}
   function summary(items){const block=el('dl',undefined,items.length===2?'cc-summary cc-summary-pair':'cc-summary');for(const [label,value] of items){const item=el('div');const text=value===null?'—':String(value);const numeric=value===null||(typeof value==='number')||/^[—\d]+$/.test(text);const dd=el('dd',text,numeric?'':'cc-summary-word');item.append(el('dt',label),dd);block.append(item);}content.append(block);}
   function render(){
-    dialog.querySelector('h2').textContent={tasks:'Actividades',agenda:'Agendas'}[section];
+    dialog.dataset.section=section;
     dialog.querySelectorAll('[data-section]').forEach(node=>node.setAttribute('aria-current',node.dataset.section===section?'page':'false'));
     source.dataset.mode=readError?'error':model.mode;
-    source.textContent=readError?'No se pudo leer la vista local. No se muestran datos anteriores.':model.mode==='demo'?'DEMO · SIMULACIÓN · Ejemplos ficticios. La fuente real sigue desconectada.':model.mode==='live'?`Actualizado ${updatedText(model.lastSignal)} · solo consulta`:'Fuente no conectada · No hay actividad real verificable.';
+    source.textContent=readError?'No se pudo leer la vista local. No se muestran datos anteriores.':model.mode==='demo'?'DEMO · SIMULACIÓN · Ejemplos ficticios. La fuente real sigue desconectada.':model.mode==='live'?`Act. ${updatedText(model.lastSignal)}`:'Fuente no conectada · No hay actividad real verificable.';
     content.replaceChildren();
     content.scrollTop=0;
     if(section==='tasks') renderTasks();
     if(section==='agenda')renderAgenda();
   }
+  function taskCard(task) {
+    const card=el('article',undefined,'cc-card bot-tinted');
+    const bot=model.bots.find(b=>b.id===task.botId);
+    tintBot(card,task.botId);
+    const meta=el('div',undefined,'cc-task-meta');
+    meta.append(cardAvatar(bot,task.status),el('strong',bot?.name||task.botId||'Sin asignar'),
+      el('span',taskStates[task.status]+(task.urgent&&task.status!=='urgent'?' · Urgente':''),'cc-badge'));
+    if(task.dueAt&&Number.isFinite(Date.parse(task.dueAt))){
+      const when=el('time',updatedText(task.dueAt));
+      when.dateTime=task.dueAt;
+      when.title=`Fecha prevista: ${dateText(task.dueAt)}`;
+      meta.append(when);
+    }
+    card.append(meta,el('h3',sentenceCase(task.title)));
+    if(task.description)card.append(el('p',sentenceCase(task.description)));
+    if(bot){
+      const actions=el('div',undefined,'cc-task-actions');
+      actions.append(button('Ver en oficina',()=>{close();onChoose(bot.id);}));
+      if(bot.mandoUnlocked===true&&chatHref(bot.agente))actions.append(button('Abrir chat',()=>copyAndOpenChat({agente:bot.agente})));
+      card.append(actions);
+    }
+    return card;
+  }
   function renderTasks(){
-    heading('Resumen de actividades',model.hasTasks?'Estado actual de las tareas disponibles.':'Sin datos de tareas verificados todavía.');
-    summary([['En curso',model.counts.in_progress],['Urgentes',model.counts.urgent]]);
+    summary([['En curso',model.counts.in_progress],['Urgentes',model.counts.urgent],['Pendientes',model.counts.pending]]);
     const results=el('div',undefined,'cc-results');
     const resultCount=el('p',undefined,'cc-result-count');resultCount.setAttribute('role','status');
     let filterSummary=null,reset=null;
@@ -96,11 +129,12 @@ export function mountCommandCenter({getSnapshot=()=>({}),onChoose=()=>{},getMand
       results.replaceChildren();
       const tasks=filterTasks(model.tasks,{status,query,botId});
       resultCount.textContent=model.hasTasks?`${tasks.length} de ${model.tasks.length} tareas${hasFilters()?' · vista filtrada':''}${model.mode==='demo'?' · ejemplos DEMO':''}`:'Datos de tareas no disponibles';
-      if(filterSummary)filterSummary.textContent=hasFilters()?'Filtros activos':'Opcional';
+      if(filterSummary)filterSummary.textContent=hasFilters()?'Activos':'';
       if(reset)reset.disabled=!hasFilters();
       for(const b of filterButtons)b.setAttribute('aria-pressed',String(status===b.dataset.filter));
       if(!tasks.length)empty(model.hasTasks?(model.tasks.length?'Sin coincidencias':'Sin tareas recibidas'):'Fuente de tareas no conectada',model.hasTasks?(model.tasks.length?'No hay tareas que coincidan con esta búsqueda o estos filtros.':'La fuente no ha entregado tareas en esta vista.'):'Las actividades aparecerán aquí cuando exista una fuente validada. Los estados de los asistentes no se convierten en tareas.',results);
-      for(const task of tasks){const card=el('article',undefined,'cc-card');const bot=model.bots.find(b=>b.id===task.botId);card.append(el('span',taskStates[task.status]+(task.urgent&&task.status!=='urgent'?' · Urgente':''),'cc-badge'),el('h3',task.title));if(task.description)card.append(el('p',task.description));const meta=el('small');meta.append(cardAvatar(bot,task.status),document.createTextNode(`${bot?.name||task.botId||'Sin asistente asignado'} · ${task.dueAt?dateText(task.dueAt):'Sin fecha prevista'}`));card.append(meta);if(bot)card.append(button(`Ver a ${bot.name}`,()=>{close();onChoose(bot.id);}));results.append(card);}
+      for(const task of tasks)results.append(taskCard(task));
+
     }
     // Filtering only changes the local view; it never creates or edits records.
     // No search controls are offered when there is no information to filter.
@@ -138,28 +172,27 @@ export function mountCommandCenter({getSnapshot=()=>({}),onChoose=()=>{},getMand
     for(const event of events){const card=el('article',undefined,'cc-card');card.append(el('span',dateText(event.start),'cc-badge'),el('h4',event.title));if(str(event.location))card.append(el('p',event.location));schedule.append(card);}
     const tasks=el('section',undefined,'cc-agenda-tasks');tasks.setAttribute('aria-label',`Pendientes de ${name}`);tasks.append(el('h3','Pendientes y actividades'));
     if(!pending.length)empty(model.hasTasks?'Sin tareas por atender':'Pendientes aún no disponibles',model.hasTasks?`No hay tareas abiertas de ${name} en esta vista.`:'La fuente de tareas no está conectada. No se puede confirmar si hay pendientes.',tasks);
-    for(const task of pending){const card=el('article',undefined,'cc-card');card.append(el('span',taskStates[task.status]+(task.urgent&&task.status!=='urgent'?' · Urgente':''),'cc-badge'),el('h4',task.title));if(task.description)card.append(el('p',task.description));card.append(el('small',task.dueAt?dateText(task.dueAt):'Sin fecha prevista'));tasks.append(card);}
+    for(const task of pending)tasks.append(taskCard(task));
     columns.append(schedule,tasks);content.append(columns);
   }
   function renderMandoAgenda(name,mando){
     const jul=agendaId==='julian';const pm=buildPizarronModel({mando});
-    const hoy=ymdChihuahua(new Date()),man=ymdChihuahua(new Date(Date.now()+864e5));
-    const items=(jul?pm.aud:[...pm.aud,...(pm.agenda||[])]).filter(e=>e&&str(e.titulo)&&[hoy,man].includes(String(e.fecha||'').slice(0,10)))
-      .sort((a,b)=>(String(a.fecha)+String(a.hora||'')).localeCompare(String(b.fecha)+String(b.hora||'')));
+    const hoy=ymdChihuahua(), hasta=addDays(hoy,jul?1:7);
+    const items=mergeAgenda(jul?pm.aud:[...pm.aud,...pm.agenda]).filter(e=>str(e.titulo)&&e.fecha>=hoy&&e.fecha<=hasta);
     const pending=model.tasks.filter(task=>task.botId===agendaId&&task.status!=='completed');
     const nAud=items.filter(e=>e.tipo==='aud').length;
-    summary(jul?[['Audiencias hoy y mañana',nAud],['Tareas por atender',model.hasTasks?pending.length:null]]:[['Eventos hoy y mañana',items.length],['Audiencias',nAud]]);
+    summary(jul?[['Audiencias hoy y mañana',nAud],['Tareas por atender',model.hasTasks?pending.length:null]]:[['Eventos · hoy y próximos 7 días',items.length],['Audiencias',nAud]]);
     const tabs=el('div',undefined,'cc-filters cc-agenda-switch');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Consultar otra agenda');
     for(const [id,label] of [['ted','Ted'],['julian','Julián']]){const b=button(`Agenda de ${label}`,()=>{agendaId=id;render();content.querySelector(`[data-agenda="${id}"]`).focus();});b.dataset.agenda=id;b.setAttribute('aria-pressed',String(id===agendaId));tabs.append(b);}content.append(tabs);
     const gen=pm.gen?new Date(pm.gen).toLocaleString('es-MX',{timeZone:'America/Chihuahua',hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'}):'—';
-    content.append(el('p',`Fuente: Mando cifrado (Google Calendar) · Solo lectura · datos al ${gen}${jul?' · Solo audiencias':''}`,'cc-explainer'));
+    content.append(el('p',`Fuente: Mando cifrado · Solo lectura · datos al ${gen}${jul?' · Solo audiencias':''}`,'cc-explainer'));
     const columns=el('div',undefined,'cc-agenda-columns');
     const schedule=el('section',undefined,'cc-agenda-events');schedule.setAttribute('aria-label',`Compromisos de ${name}`);
-    if(!items.length){schedule.append(el('h3','Compromisos · hoy y mañana'));empty(jul?'Sin audiencias':'Sin eventos',jul?'No hay audiencias hoy ni mañana.':'No hay eventos hoy ni mañana.',schedule);}
+    if(!items.length){schedule.append(el('h3','Compromisos'));empty(jul?'Sin audiencias':'Sin eventos','No hay eventos en los días consultados.',schedule);}
     else renderAgendaCalendario({el,button,content:schedule,dialog,items,name,render});
     const tasks=el('section',undefined,'cc-agenda-tasks');tasks.setAttribute('aria-label',`Pendientes de ${name}`);tasks.append(el('h3','Pendientes y actividades'));
     if(!pending.length)empty(model.hasTasks?'Sin tareas por atender':'Pendientes aún no disponibles',model.hasTasks?`No hay tareas abiertas de ${name} en esta vista.`:'La fuente de tareas no está conectada. No se puede confirmar si hay pendientes.',tasks);
-    for(const task of pending){const card=el('article',undefined,'cc-card');card.append(el('span',taskStates[task.status]+(task.urgent&&task.status!=='urgent'?' · Urgente':''),'cc-badge'),el('h4',task.title));if(task.description)card.append(el('p',task.description));card.append(el('small',task.dueAt?dateText(task.dueAt):'Sin fecha prevista'));tasks.append(card);}
+    for(const task of pending)tasks.append(taskCard(task));
     columns.append(schedule,tasks);content.append(columns);
   }
   function refresh(){try{model=commandCenterModel(getSnapshot()||{});readError=false;}catch{model=commandCenterModel();readError=true;}render();}

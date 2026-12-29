@@ -26,7 +26,7 @@ test('s18: límites de zoom de siempre (12…700) y zoom habilitado en Edificio 
 });
 
 test('s18: los pines ocultos en Edificio cerrado lejos ya no se comen el pellizco ni la rueda', () => {
-  assert.match(labels, /const lejos = typeof document !== 'undefined' && document\.body\.classList\.contains\('v17lejos'\);/);
+  assert.match(labels, /const lejos = document\.body\.classList\.contains\('v17lejos'\);/);
   assert.match(labels, /rec\.el\.style\.pointerEvents = \(blocked \|\| lejos\) \? 'none' : 'auto';/);
   assert.match(labels, /rec\.el\.style\.visibility = \(blocked \|\| lejos\) \? 'hidden' : '';/);
   assert.match(labels, /addEventListener\('wheel', e => \{[^}]*cv\.dispatchEvent\(new WheelEvent\('wheel', e\)\)/, 'la rueda sobre un pin visible pasa al 3D');

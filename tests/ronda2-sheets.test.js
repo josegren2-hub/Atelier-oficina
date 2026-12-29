@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createSheetManager} from '../src/ui-sheets.js';
 import {todayMessageRows, horaCorta} from '../src/resumen-panel.js';
 import {viewVolumes, viewDirection} from '../src/view-layout.js';
-import {fitVolumes} from '../src/camera-fit.js';
+import {fitOrthographic} from '../src/camera-fit.js';
 import * as THREE from 'three';
 
 test('sheet manager keeps a single sheet open', () => {
@@ -79,9 +79,10 @@ test('demo exit is in the banner and demo is not persisted', () => {
 
 for (const [w, h] of [[390, 500], [1280, 700]]) test(`isolated floor fills most of the canvas ${w}x${h}`, () => {
   const volumes = viewVolumes('exterior', 0);
-  const fit = fitVolumes(volumes, w / h, h, 35, viewDirection('exterior', 0));
-  const c = new THREE.PerspectiveCamera(35, w / h, .1, 1200);
-  c.position.copy(fit.position); c.lookAt(fit.center); c.updateProjectionMatrix(); c.updateMatrixWorld();
+  const aspect = w / h;
+  const {halfHeight, position, center} = fitOrthographic(volumes, aspect, h, viewDirection('exterior', 0));
+  const c = new THREE.OrthographicCamera(-halfHeight * aspect, halfHeight * aspect, halfHeight, -halfHeight, .1, 1200);
+  c.position.copy(position); c.lookAt(center); c.updateProjectionMatrix(); c.updateMatrixWorld();
   const points = [];
   for (const [min, max] of volumes) for (const x of [min[0], max[0]]) for (const y of [min[1], max[1]]) for (const z of [min[2], max[2]]) {
     const p = new THREE.Vector3(x, y, z).project(c);
@@ -110,14 +111,6 @@ test('C16 view controls stay at the bottom of the canvas, not under the floor ta
   assert.ok(navClose > 0 && bar > navClose, 'toolbar must not sit in the top navigation under the floor tabs');
   assert.match(css, /#canvas-container #vista-toolbar\.vista-toolbar\{[\s\S]*bottom:calc\(var\(--dock-h\)/);
   assert.match(css, /Nothing new in the top area/);
-});
-
-test('C17 floor pins are always the compact chico size', () => {
-  const js = readFileSync(new URL('../src/selection-labels.js', import.meta.url), 'utf8');
-  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-  assert.match(js, /v17pin chico/);
-  assert.doesNotMatch(js, /item\.small \? ' chico'/);
-  assert.match(css, /\.v17pin img,\s*\.v17pin\.chico img\{width:24px!important/);
 });
 
 test('C18 textual Consulta values stay normal size', () => {

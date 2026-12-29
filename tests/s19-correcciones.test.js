@@ -34,7 +34,7 @@ test('s19 C1/C3: sin Vidrios no hay marcos en Separación amplia ni en Plantas; 
   assert.match(scene, /for\(const x of \[-12\.85,12\.85\]\)box\(frame,x,4\.45,0,\.2,\.23,18,M\.steel\)/);
   assert.match(scene, /box\(g,0,0,0,26,\.28,18,M\.steel\)/, 'la losa se queda');
   // el switch sigue sincronizado: setWalls y setView recalculan los marcos
-  assert.match(scene, /setWalls\(v\)\{walls=Boolean\(v\);facades\.forEach\(g=>g\.visible=walls&&floor<0\);syncFrames\(\);\}/);
+  assert.match(scene, /setWalls\(v\)\{walls=Boolean\(v\);facades\.forEach\(g=>g\.visible=walls&&floor<0\);syncFrames\(\);invalidateShadows\(\);\}/);
   assert.match(scene, /function setView\(f=-1,\{animate=true\}=\{\}\)\{floor=f;[^]*?syncFrames\(\);/);
   assert.match(scene, /frames\.forEach\(g=>batch\(g\)\)/, 'marcos fuera del lote de cada piso');
 });

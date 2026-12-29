@@ -16,6 +16,32 @@ export function addDays(ymd, n) {
   return ymdChihuahua(new Date(utc));
 }
 
+export function agendaDays(items, today = ymdChihuahua(), count = 8) {
+  const days = Array.from({length: count}, (_, i) => {
+    const date = addDays(today, i);
+    const parts = new Intl.DateTimeFormat('es-MX', {
+      timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short',
+    }).formatToParts(new Date(`${date}T12:00:00Z`));
+    const part = type => parts.find(value => value.type === type).value.replace(/\.$/, '');
+    const weekday = part('weekday');
+    const label = `${weekday[0].toUpperCase()}${weekday.slice(1)} ${part('day')} ${part('month')}`;
+    const relative = ['Hoy', 'Mañana'][i];
+    return {date, label: relative ? `${relative} · ${label}` : label, items: []};
+  });
+  for (const event of items) days.find(day => day.date === event.fecha)?.items.push(event);
+  for (const day of days) day.items.sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
+  return days;
+}
+
+export function agendaSource(event) {
+  return event.fuente === 'google' ? 'Google' : event.fuente === 'outlook' ? 'Outlook' : '';
+}
+
+export function agendaTime(event) {
+  if (event.todoElDia) return 'Todo el día';
+  return [event.hora, event.fin].filter(Boolean).join('–') || 'Sin hora';
+}
+
 export function minutesOf(hora) {
   const m = /^(\d{1,2})[:.h](\d{2})/.exec(String(hora || '').trim());
   if (!m) return null;
@@ -123,7 +149,7 @@ export function layoutDay(items, ymd) {
 
 const state = {
   view: 'calendario',
-  dia: 'hoy',
+  dia: 0,
   expanded: {},
 };
 
@@ -148,8 +174,9 @@ function paintEvent(block, tipo) {
 /** Pinta Hoy/Mañana, Calendario/Lista y el tablero o la lista del día dentro de `content`. */
 export function renderAgendaCalendario({el, button, content, dialog, items = [], name = '', render} = {}) {
   const today = ymdChihuahua();
-  const ymd = state.dia === 'manana' ? addDays(today, 1) : today;
-  const dayItems = items.filter(e => e && String(e.fecha || '').slice(0, 10) === ymd);
+  const dates = agendaDays(items, today, name === 'Julián' ? 2 : 8);
+  const current = dates[state.dia] || dates[0];
+  const {date: ymd, items: dayItems} = current;
   if (dialog) {
     dialog.classList.toggle('agenda-cal-view', state.view === 'calendario');
     dialog.classList.toggle('agenda-lista-view', state.view === 'lista');
@@ -159,9 +186,10 @@ export function renderAgendaCalendario({el, button, content, dialog, items = [],
   const days = el('div', undefined, 'ag-days');
   days.setAttribute('role', 'group');
   days.setAttribute('aria-label', 'Día');
-  for (const [id, label] of [['hoy', 'Hoy'], ['manana', 'Mañana']]) {
-    const b = button(label, () => { state.dia = id; render(); }, 'ag-toggle');
-    markToggle(b, id === state.dia);
+  for (const [index, day] of dates.entries()) {
+    if (index > 1 && !day.items.length) continue;
+    const b = button(day.label, () => { state.dia = index; render(); }, 'ag-toggle');
+    markToggle(b, day === current);
     days.append(b);
   }
   const views = el('div', undefined, 'ag-views');
@@ -181,16 +209,16 @@ export function renderAgendaCalendario({el, button, content, dialog, items = [],
   content.append(legend);
 
   if (state.view === 'lista') {
-    renderLista(dayItems, ymd, {el, content, name});
+    renderLista(dayItems, current.label, {el, content, name});
     return;
   }
   renderCalendario(dayItems, ymd, {el, button, content, render});
 }
 
-function renderLista(items, ymd, {el, content, name}) {
+function renderLista(items, label, {el, content, name}) {
   const schedule = el('section', undefined, 'ag-lista');
   schedule.setAttribute('aria-label', `Compromisos de ${name}`);
-  schedule.append(el('h3', state.dia === 'manana' ? 'Mañana' : 'Hoy'));
+  schedule.append(el('h3', label));
   if (!items.length) {
     const block = el('div', undefined, 'cc-empty');
     block.append(el('h3', 'Sin eventos en este día'), el('p', 'No hay eventos para este día en la fuente conectada.'));
@@ -200,16 +228,22 @@ function renderLista(items, ymd, {el, content, name}) {
   }
   for (const e of items) {
     const card = el('article', undefined, 'ag-li cc-ag-' + (e.tipo === 'cal' ? 'cal' : 'aud'));
-    const rango = e.todoElDia || (!e.hora && !e.fin) ? 'Todo el día' : (e.hora ? e.hora + (e.fin ? '–' + e.fin : ' · sin hora de fin') : 'Sin hora');
+    const rango = agendaTime(e);
     card.append(
-      el('span', e.tipo === 'cal' ? 'Calendario' : 'Audiencia', 'ag-li-kind'),
+      el('span', e.calendario || (e.tipo === 'cal' ? 'Calendario' : 'Audiencia'), 'ag-li-kind'),
       el('h4', e.titulo, 'ag-li-title'),
       el('p', rango, 'ag-li-hora'),
     );
+    if (agendaSource(e)) card.append(el('small', agendaSource(e), 'ag-source'));
     if (e.lugar) card.append(el('p', e.lugar, 'ag-li-lugar'));
     schedule.append(card);
   }
   content.append(schedule);
+}
+
+function appendEventMetadata(node, event, el) {
+  if (event.calendario) node.append(el('small', event.calendario, 'ag-li-kind'));
+  if (agendaSource(event)) node.append(el('small', agendaSource(event), 'ag-source'));
 }
 
 function renderCalendario(items, ymd, {el, button, content, render}) {
@@ -224,7 +258,9 @@ function renderCalendario(items, ymd, {el, button, content, render}) {
   if (!allDay.length) chips.append(el('p', 'Ninguno este día', 'ag-allday-empty'));
   for (const e of allDay) {
     const chip = el('div', undefined, 'ag-chip ag-chip-' + (e.tipo === 'cal' ? 'cal' : 'aud'));
-    chip.append(el('b', e.titulo, 'ag-ev-title'));
+    chip.append(el('b', e.titulo, 'ag-ev-title'), el('small', agendaTime(e), 'ag-ev-time'));
+    appendEventMetadata(chip, e, el);
+    if (e.lugar) chip.append(el('small', e.lugar, 'ag-ev-lugar'));
     chips.append(chip);
   }
   allday.append(lab, chips);
@@ -260,8 +296,9 @@ function renderCalendario(items, ymd, {el, button, content, render}) {
     paintEvent(block, e.tipo);
     const rango = `${e.hora}${e.fin ? '–' + e.fin : ''}${e.sinFin ? ' · 1 h (sin fin)' : ''}`;
     block.append(el('b', e.titulo, 'ag-ev-title'), el('small', rango, 'ag-ev-time'));
+    appendEventMetadata(block, e, el);
     if (e.lugar) block.append(el('span', e.lugar, 'ag-ev-lugar'));
-    block.title = `${e.titulo} · ${rango}`;
+    block.title = [e.titulo, rango, e.calendario, agendaSource(e), e.lugar].filter(Boolean).join(' · ');
     grid.append(block);
   }
   for (const c of clusters) {
@@ -290,6 +327,8 @@ function renderCalendario(items, ymd, {el, button, content, render}) {
           el('b', e.titulo, 'ag-ev-title'),
           el('small', `${e.hora}${e.fin ? '–' + e.fin : ''}`, 'ag-ev-time'),
         );
+        appendEventMetadata(row, e, el);
+        if (e.lugar) row.append(el('small', e.lugar, 'ag-ev-lugar'));
         pop.append(row);
       }
       grid.append(pop);
@@ -313,6 +352,6 @@ function renderCalendario(items, ymd, {el, button, content, render}) {
 /** Para pruebas: deja el selector en el estado inicial. */
 export function resetAgendaCalendarioState() {
   state.view = 'calendario';
-  state.dia = 'hoy';
+  state.dia = 0;
   state.expanded = {};
 }

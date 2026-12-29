@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildPizarronModel} from '../src/pizarron.js';
+import {ymdChihuahua, addDays} from '../src/agenda-calendario.js';
+import {buildPizarronModel, mountPizarron} from '../src/pizarron.js';
 
 test('pizarrón locked without mando', () => {
   const m = buildPizarronModel({mando: null, waiting: [{id:'ted',name:'Ted'}], bots:[]});
@@ -34,4 +35,38 @@ test('pizarrón never invents audiencias when estado not ok', () => {
   });
   assert.equal(m.aud.length, 0);
   assert.equal(m.audEstado, 'error');
+});
+
+test('el Pizarrón de Ted renderiza agenda multi-calendario y audiencias del Mando', t => {
+  const dialog = {
+    open: false,
+    classList: {toggle() {}},
+    setAttribute() {},
+    addEventListener() {},
+    show() { this.open = true; },
+  };
+  t.after(() => { delete globalThis.document; });
+  globalThis.document = {
+    createElement: () => dialog,
+    body: {append() {}},
+    addEventListener() {},
+  };
+  const fecha = ymdChihuahua();
+  const mando = {
+    agenda: {estado: 'ok', eventos: [
+      {fecha, titulo: 'Evento <prueba>', calendario: 'Calendario A', fuente: 'google', todo_el_dia: true},
+      {fecha: addDays(fecha, 1), titulo: 'Evento Outlook', calendario: 'Calendario B', fuente: 'outlook', hora_inicio: '09:00', hora_fin: '09:30'},
+    ]},
+    audiencias: {estado: 'ok', items: [
+      {fecha, titulo: 'Audiencia de prueba', calendario: 'Calendario C', fuente: 'outlook', hora_inicio: '11:00', hora_fin: '12:00', lugar: 'Sala & acceso'},
+    ]},
+  };
+  const board = mountPizarron({getModel: () => buildPizarronModel({mando})});
+  board.open({who: 'ted'});
+
+  assert.equal(board.isOpen(), true);
+  const html = dialog.innerHTML;
+  assert.match(html, /Evento &lt;prueba&gt;.*Todo el día.*Calendario A.*Google/);
+  assert.match(html, /Mañana · .*Evento Outlook.*09:00–09:30.*Calendario B.*Outlook/s);
+  assert.match(html, /pz-list-event pz-aud.*Audiencia de prueba.*11:00–12:00.*Sala &amp; acceso.*Calendario C.*Outlook/);
 });

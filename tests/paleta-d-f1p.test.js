@@ -31,8 +31,8 @@ test('F1p: D conserva el azul base y solo añade durazno, franjas e íconos por 
   assert.match(css, /--a-0:#8fc9a0/);
   assert.match(css, /--a-1:#d4a56a/);
   assert.match(css, /--a-4:#e6a9c6/);
-  // El azul de f1e/f1f sigue en nav-shell, no lo reescribe D
-  assert.match(nav, /\.ns-drawer\{[^}]*background:rgba\(14,17,24,\.74\)/);
+  // El cajón y la hoja de módulo definen su vidrio en nav-shell.
+  assert.match(nav, /\.ns-drawer\{[^}]*background:linear-gradient\(180deg/);
   assert.match(nav, /#314c62/);
   assert.match(nav, /#bcd9ec/);
 });

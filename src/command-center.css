@@ -143,3 +143,43 @@
 .cc-av .cc-av-ini{display:grid;place-items:center;font:700 9px/1 system-ui,sans-serif;color:#e8eef4;background:#344c62}
 .cc-av[data-st=in_progress] img,
 .cc-av[data-st=in_progress] .cc-av-ini{border:0;box-shadow:inset 0 0 0 1.5px #4bd7a2}
+
+.cc-dialog .cc-header {padding:12px 14px 8px;flex-wrap:wrap;gap:6px}
+.cc-dialog .cc-header h2 {font:650 clamp(16px,4.4vw,21px)/1.2 system-ui;margin:0}
+.cc-head-actions {display:flex;align-items:center;gap:5px;margin-inline-start:auto}
+.cc-head-actions .cc-source {margin:0;padding:0;border:0;background:none;color:var(--cc-muted);max-width:19ch}
+.cc-head-actions button {min-width:34px;min-height:34px;padding:4px 8px}
+.cc-dialog .cc-nav {
+  margin:0 14px 7px;padding:3px;gap:3px;border-radius:9px;
+  border:1px solid var(--cc-border);background:#101722;
+}
+.cc-dialog .cc-nav button {
+  flex:1;justify-content:center;border:1px solid transparent;border-radius:6px;
+  min-height:34px;background:transparent;color:var(--cc-muted);font-weight:650;
+}
+.cc-dialog .cc-nav button[aria-current="page"] {background:var(--cc-selected);color:var(--cc-ink)}
+.cc-dialog .cc-content {padding:2px 14px 14px}
+.cc-dialog[data-section="tasks"] .cc-summary {
+  display:flex;align-items:center;gap:0;margin:4px 0 8px;padding:2px 0;
+  border:1px solid var(--cc-border);border-radius:8px;overflow-x:auto;
+}
+.cc-dialog[data-section="tasks"] .cc-summary>div {
+  flex:1 0 auto;flex-direction:row-reverse;justify-content:center;align-items:baseline;
+  gap:5px;padding:4px 7px;border:0;border-radius:0;background:none;
+}
+.cc-dialog[data-section="tasks"] .cc-summary>div+div {border-inline-start:1px solid var(--cc-border)}
+.cc-dialog[data-section="tasks"] .cc-summary dd {font-size:16px}
+.cc-filter-panel {margin:0 0 7px;padding-inline:9px}
+.cc-filter-panel summary {min-height:36px;padding:7px 0}
+.cc-filter-hint {display:inline;margin-inline-start:8px}
+.cc-filter-hint:empty {display:none}
+.cc-result-count {margin:3px 0 6px}
+.cc-dialog .cc-card {padding:10px;margin:0 0 8px}
+.cc-task-meta {display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:12px}
+.cc-task-meta .cc-av {margin:0;flex:none}
+.cc-task-meta time {margin-inline-start:auto;color:var(--cc-muted);font-size:11px}
+.cc-task-meta .cc-badge {padding:2px 6px;background:#304057;border-radius:20px;letter-spacing:0}
+.cc-dialog .cc-card :is(h3,h4) {margin:7px 0 3px;font:650 15px/1.4 system-ui;text-transform:none!important}
+.cc-dialog .cc-card p {margin:3px 0;color:var(--cc-muted);font:400 13px/1.45 system-ui;text-transform:none!important}
+.cc-task-actions {display:flex;gap:6px;margin-top:7px}
+.cc-task-actions button {min-height:36px;padding:4px 9px;margin:0;font-size:12px}

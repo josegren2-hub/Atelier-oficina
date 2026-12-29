@@ -1,3 +1,11 @@
+import {bindChibiEnvironment} from '../src/avatars/chibi.js';
+import {ATELIER_VISUAL_HEIGHT} from '../src/avatars/chibi-roster.js';
+import {montarJuridico,JURIDICO_HOME} from '../src/juridico-ref/referencia.js';
+import {montarPersonal,PERSONAL_HOME} from '../src/personal-ref/referencia.js';
+import {montarProyectos,PROYECTOS_HOME} from '../src/proyectos-ref/referencia.js';
+import {montarTintaRosa,TINTA_ROSA_HOME} from '../src/tinta-rosa-ref/referencia.js';
+import {montarMediosCoral,MEDIOS_HOME} from '../src/medios-coral/referencia.js';
+import {montarPenthouseTed,TED_NEON_HOME} from '../src/ted-neon/referencia.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -38,8 +46,9 @@ test('F1u: al entrar y salir de Separación amplia no aparecen texturas de letre
   const width=390, height=600;
   const saved=new Map();
   const set=(key,value)=>{saved.set(key,Object.getOwnPropertyDescriptor(globalThis,key));Object.defineProperty(globalThis,key,{value,configurable:true,writable:true});};
-  const context=new Proxy({}, {get:(o,k)=>k==='createRadialGradient'?()=>({addColorStop(){}}):k==='measureText'?()=>({}):()=>{},set:()=>true});
+  const context=new Proxy({}, {get:(o,k)=>(k==='createRadialGradient'||k==='createLinearGradient')?()=>({addColorStop(){}}):k==='createImageData'?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):k==='measureText'?()=>({}):()=>{},set:()=>true});
   const canvases=[];
+  set('Path2D',class{moveTo(){}bezierCurveTo(){}});
   set('performance',{now:()=>0});
   set('document',{hidden:false,createElement:(tag)=>{
     const el={style:{},width:0,height:0,getContext:()=>context,addEventListener(){},removeEventListener(){}};
@@ -61,15 +70,16 @@ test('F1u: al entrar y salir de Separación amplia no aparecen texturas de letre
   const furnishingsText=readFileSync(new URL('../src/furnishings.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace('export function','function').replaceAll('import.meta.env.BASE_URL',"'/'");
   const createFurnishings=new Function('THREE','RoundedBoxGeometry','GLTFLoader',`${furnishingsText};return createFurnishings;`)(THREE,RoundedBoxGeometry,class{load(){}});
   const source=sceneSrc.replace(/^import .*;\n/gm,'').replace('export function','function');
-  const deps={createMovement,segmentClear,planRoute,BODY_RADIUS,PERSONAL_SPACE,THREE:engine,OrbitControls:Controls,RoomEnvironment:class{dispose(){}},bots,floors,createFurnishings,fitVolumes,fitOrthographic,applyBottomChromePad,...layout,attachDeskProps,createDeskProp,mountFloorLabels:()=>({update(){},destroy(){}}),createAvatarModels:()=>({attach(){},update(){},getSeatSupport(){return {bottomY:.25};}})};
+  const deps={bindChibiEnvironment,ATELIER_VISUAL_HEIGHT,montarJuridico,JURIDICO_HOME,montarPersonal,PERSONAL_HOME,montarProyectos,PROYECTOS_HOME,montarTintaRosa,TINTA_ROSA_HOME,montarMediosCoral,MEDIOS_HOME,montarPenthouseTed,TED_NEON_HOME,createMovement,segmentClear,planRoute,BODY_RADIUS,PERSONAL_SPACE,THREE:engine,OrbitControls:Controls,RoomEnvironment:class{dispose(){}},bots,floors,createFurnishings,fitVolumes,fitOrthographic,applyBottomChromePad,...layout,attachDeskProps,createDeskProp,mountFloorLabels:()=>({update(){},destroy(){}}),createAvatarModels:()=>({attach(){},update(){},getSeatSupport(){return {bottomY:.25};}})};
   const restore=()=>{for(const [k,d] of saved){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}};
   try{
     const createOffice=new Function(...Object.keys(deps),`${source};return createOffice;`)(...Object.values(deps));
     const office=createOffice({clientWidth:width,clientHeight:height,appendChild(){},getBoundingClientRect:()=>({width,height,left:0,top:0})});
     const maps=()=>{const s=new Set();scene.traverse(o=>{const mats=[].concat(o.material||[]);for(const m of mats){if(m&&m.map)s.add(m.map);}});return s;};
     const before=maps();
-    const signMaps=[...before].filter(t=>t.image&&(t.image.width===4096||t.image.width>=2048));
-    assert.ok(signMaps.length<=1, `un solo lienzo de letrero, había ${signMaps.length}`);
+    const roof=scene.children.find(o=>o.position.y===floors.length*4.6&&o.userData.floorId===floors.length-1);
+    const signMaps=roof.children.filter(o=>o.material?.map?.image?.width>=2048);
+    assert.equal(signMaps.length,1,'un solo lienzo de letrero en el techo');
     const beforeCount=before.size;
     for(let i=0;i<8;i++){
       office.setMode('stacked');

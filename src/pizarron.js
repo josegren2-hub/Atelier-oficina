@@ -1,3 +1,5 @@
+import {agendaDays, agendaSource, agendaTime} from './agenda-calendario.js';
+import {botColor, tintStyle} from './bot-colors.js';
 import {avatarPhotoUrl} from './avatar-photo.js';
 /** Ted's whiteboard: Agenda y pendientes de hoy (public + mando-unlocked only). */
 export function buildPizarronModel({mando = null, waiting = [], bots = []} = {}) {
@@ -12,21 +14,52 @@ export function buildPizarronModel({mando = null, waiting = [], bots = []} = {})
   }));
   if (!mando) return {unlocked: false, aud: [], esp, pend: [], gen: null, audEstado: null};
   const a = mando.audiencias;
-  const aud = a && a.estado === 'ok' && Array.isArray(a.items) ? a.items : [];
+  const aud = a && (!a.estado || a.estado === 'ok') && Array.isArray(a.items) ? a.items : [];
   const pend = (mando.bots || []).flatMap(b => (b.pendientes || []).map(p => ({
     id: b.id,
     n: byId.get(b.id)?.name || b.nombre || b.id,
     t: typeof p === 'string' ? p : (p?.texto || p?.txt || ''),
   }))).filter(p => p.t);
-  // t302/t303: full agenda (Rob's Google Calendar, today + tomorrow) arrives encrypted as mando.agenda. Never invented.
   const g = mando.agenda;
-  const agenda = g && g.estado === 'ok' && Array.isArray(g.eventos)
-    ? g.eventos.map(e => ({fecha: e.fecha, hora: e.hora_inicio, fin: e.hora_fin, titulo: e.titulo, lugar: e.lugar, tipo: 'cal'}))
+  const agenda = g && (!g.estado || g.estado === 'ok') && Array.isArray(g.eventos)
+    ? g.eventos.map(e => normalizeEvent(e, e.es_audiencia ? 'aud' : 'cal'))
     : [];
-  const audF = aud.map(x => ({...x, fecha: x.fecha || a?.fecha || null, tipo: 'aud'}));
+  const audF = aud.map(x => normalizeEvent(x, 'aud', a?.fecha));
   return {unlocked: true, aud: audF, agenda, agendaEstado: g?.estado || null, esp, pend, gen: mando.generado || null, audEstado: a?.estado || null, audFecha: a?.fecha || null};
 }
 
+
+function normalizeEvent(event, tipo, fallbackDate = null) {
+  return {...event, tipo, fecha: event.fecha || fallbackDate,
+    titulo: event.titulo || event.asunto || event.txt || '',
+    hora: event.hora_inicio ?? event.hora, fin: event.hora_fin ?? event.fin,
+    todoElDia: event.todo_el_dia === true || event.todoElDia === true};
+}
+
+export function mergeAgenda(items) {
+  const seen = new Set();
+  return items.filter(event => {
+    const key = JSON.stringify([event.fecha, event.hora || '', event.titulo, event.calendario || '', event.fuente || '']);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function eventMeta(event) {
+  return `${event.calendario ? `<span class="pz-badge">${escapeHtml(event.calendario)}</span>` : ''}${agendaSource(event) ? ` <span class="s">${agendaSource(event)}</span>` : ''}`;
+}
+
+function agendaList(items) {
+  const days = agendaDays(items).filter((day, index) => index < 2 || day.items.length);
+  return days.map(day => `<section class="pz-day"><h5>${escapeHtml(day.label)}</h5>${day.items.length ? `<ul>${day.items.map(event =>
+    `<li class="pz-list-event pz-${event.tipo}"><b>${escapeHtml(event.titulo)}</b><div><span class="${event.todoElDia ? 'pz-badge' : ''}">${escapeHtml(agendaTime(event))}</span>${event.lugar ? ` · ${escapeHtml(event.lugar)}` : ''}</div><div>${event.tipo === 'aud' ? '<span class="pz-badge">Audiencia</span>' : ''}${eventMeta(event)}</div></li>`
+  ).join('')}</ul>` : '<p class="s">Sin eventos.</p>'}</section>`).join('');
+}
 
 const TZ = 'America/Chihuahua';
 function ymd(date) {
@@ -52,10 +85,10 @@ export function buildCalendar(items = [], {days = 1, now = new Date(), fallbackF
     const f = String(it?.fecha || fallbackFecha || cols[0].ymd).slice(0, 10);
     const col = cols.find(c => c.ymd === f);
     if (!col) continue;
-    const start = minutesOf(it?.hora);
+    const start = it?.todoElDia ? null : minutesOf(it?.hora);
     const endM = minutesOf(it?.fin);
-    const ev = {titulo: it?.titulo || it?.asunto || it?.txt || '', hora: it?.hora || '', fin: it?.fin || '', lugar: it?.lugar || '', tipo: it?.tipo || 'aud', start, dur: start != null && endM != null && endM > start ? Math.max(20, endM - start) : 60};
-    const dup = start != null && col.events.some(x => x.start === start && x.titulo.trim().toLowerCase() === ev.titulo.trim().toLowerCase());
+    const ev = {...it, titulo: it?.titulo || it?.asunto || it?.txt || '', hora: it?.hora || '', fin: it?.fin || '', lugar: it?.lugar || '', tipo: it?.tipo || 'aud', start, dur: start != null && endM != null && endM > start ? Math.max(20, endM - start) : 60};
+    const dup = start != null && col.events.some(x => x.start === start && x.titulo.trim().toLowerCase() === ev.titulo.trim().toLowerCase() && x.calendario === ev.calendario && x.fuente === ev.fuente);
     if (dup) continue;
     if (start == null) sinHora.push({...ev, col: col.label}); else col.events.push(ev);
   }
@@ -105,16 +138,12 @@ export function mountPizarron({
   let days = 1;
   let who = 'ted'; // C46c: 'ted' = toda la agenda; 'julian' = solo agenda de trabajo
 
-  function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  }
-
   function esperanHtml(list) {
     let h = `<section class="pz-esp" aria-label="Te esperan"><h4>Te esperan · ${list.length}</h4>`;
     if (!list.length) return h + '<p class="s">Nadie te espera ahora.</p></section>';
     for (const b of list) {
       const linea = [b.pendiente, haceText(b.desde)].filter(Boolean).join(' · ');
-      h += `<article class="pz-card"><img class="av" src="${escapeHtml(avatarPhotoUrl(b.id))}" alt="" width="28" height="28" loading="lazy"><div class="pz-card-m"><b>${escapeHtml(b.nombre)}</b>${linea ? `<p class="s">${escapeHtml(linea)}</p>` : ''}${b.autorizacion?.length ? `<p class="s">Autorización: ${escapeHtml(b.autorizacion.join(' · '))}</p>` : ''}<div class="pz-acts"><button type="button" data-ficha="${escapeHtml(b.id)}">Abrir ficha</button><button type="button" data-pos="${escapeHtml(b.id)}">Posponer 3 h</button></div></div></article>`;
+      h += `<article class="pz-card bot-tinted"${tintStyle(botColor(b.id))}><img class="av" src="${escapeHtml(avatarPhotoUrl(b.id))}" alt="" width="28" height="28" loading="lazy"><div class="pz-card-m"><b>${escapeHtml(b.nombre)}</b>${linea ? `<p class="s">${escapeHtml(linea)}</p>` : ''}${b.autorizacion?.length ? `<p class="s">Autorización: ${escapeHtml(b.autorizacion.join(' · '))}</p>` : ''}<div class="pz-acts"><button type="button" data-ficha="${escapeHtml(b.id)}">Abrir ficha</button><button type="button" data-pos="${escapeHtml(b.id)}">Posponer 3 h</button></div></div></article>`;
     }
     return h + '</section>';
   }
@@ -135,11 +164,13 @@ export function mountPizarron({
     if (!d.unlocked) {
       h += '<p class="s">La agenda y los pendientes se ven solo con el Mando desbloqueado. Sin la clave no se muestra contenido privado.</p>';
     } else {
-      h += `<div class="pz-tog" role="group" aria-label="Días"><button type="button" data-days="1" aria-pressed="${days === 1}">Hoy</button><button type="button" data-days="2" aria-pressed="${days === 2}">2 días</button></div>`;
+      if (jul) h += `<div class="pz-tog" role="group" aria-label="Días"><button type="button" data-days="1" aria-pressed="${days === 1}">Hoy</button><button type="button" data-days="2" aria-pressed="${days === 2}">2 días</button></div>`;
       h += '<h4>Agenda</h4>';
-      if (d.audEstado && d.audEstado !== 'ok') h += `<p class="s">Audiencias: sin datos de mañana todavía.</p>`;
-      {
-        const cal = buildCalendar(jul ? d.aud : [...d.aud, ...(d.agenda || [])], {days, fallbackFecha: d.audFecha});
+      if (d.audEstado && d.audEstado !== 'ok') h += '<p class="s">Audiencias sin datos disponibles.</p>';
+      const items = mergeAgenda(jul ? d.aud : [...d.aud, ...(d.agenda || [])]);
+      if (!jul) h += agendaList(items);
+      else {
+        const cal = buildCalendar(items, {days, fallbackFecha: d.audFecha});
         const pxMin = 0.8, H = (cal.last - cal.first) * pxMin;
         h += `<div class="pz-cal" style="--cols:${cal.cols.length}"><div class="pz-hd"><span></span>${cal.cols.map(c => `<b>${escapeHtml(c.label)}</b>`).join('')}</div>`;
         h += `<div class="pz-grid" style="height:${Math.round(H)}px"><div class="pz-hours">`;
@@ -150,13 +181,13 @@ export function mountPizarron({
           for (let m = cal.first; m <= cal.last; m += 60) h += `<i class="pz-line" style="top:${Math.round((m - cal.first) * pxMin)}px"></i>`;
           if (c.ymd === cal.todayYmd && cal.nowMin >= cal.first && cal.nowMin <= cal.last) h += `<i class="pz-now" style="top:${Math.round((cal.nowMin - cal.first) * pxMin)}px"></i>`;
           assignLanes(c.events);
-          for (const e of c.events) h += `<div class="pz-ev pz-${e.tipo === 'cal' ? 'cal' : 'aud'}${(e.lanes || 1) > 1 ? ' pz-lane' : ''}" style="--lane:${e.lane || 0};--lanes:${e.lanes || 1};top:${Math.round((e.start - cal.first) * pxMin) + 1}px;height:${Math.max(16, Math.round((e.dur || 60) * pxMin) - 3)}px"><b>${escapeHtml(e.titulo)}</b><small>${escapeHtml(e.hora)}${e.fin ? `–${escapeHtml(e.fin)}` : ''}${e.lugar ? ` · ${escapeHtml(e.lugar)}` : ''}</small></div>`;
+          for (const e of c.events) h += `<div class="pz-ev pz-${e.tipo === 'cal' ? 'cal' : 'aud'}${(e.lanes || 1) > 1 ? ' pz-lane' : ''}" style="--lane:${e.lane || 0};--lanes:${e.lanes || 1};top:${Math.round((e.start - cal.first) * pxMin) + 1}px;height:${Math.max(16, Math.round((e.dur || 60) * pxMin) - 3)}px"><b>${escapeHtml(e.titulo)}</b><small>${escapeHtml(e.hora)}${e.fin ? `–${escapeHtml(e.fin)}` : ''}${e.lugar ? ` · ${escapeHtml(e.lugar)}` : ''}</small><small>${eventMeta(e)}</small></div>`;
           h += '</div>';
         }
         h += '</div></div>';
-        if (!cal.cols.some(c => c.events.length)) h += `<p class="s">${jul ? 'Sin audiencias en estos días.' : 'Sin eventos en estos días.'}</p>`;
-        h += jul ? '<p class="s">Fuente: audiencias (trabajo).</p>' : `<p class="s"><span class="pz-key pz-aud"></span> Audiencias · <span class="pz-key pz-cal"></span> Calendario de Google${d.agendaEstado === 'ok' ? '' : ' (sin datos)'}</p>`;
-        if (cal.sinHora.length) h += '<ul>' + cal.sinHora.map(e => `<li>${escapeHtml(e.titulo)} <span class="s">(sin hora)</span></li>`).join('') + '</ul>';
+        if (!cal.sinHora.length && !cal.cols.some(c => c.events.length)) h += `<p class="s">${jul ? 'Sin audiencias en estos días.' : 'Sin eventos en estos días.'}</p>`;
+        h += '<p class="s">Fuente: audiencias (trabajo).</p>';
+        if (cal.sinHora.length) h += '<ul>' + cal.sinHora.map(e => `<li>${escapeHtml(e.titulo)} <span class="s">${agendaTime(e)}</span> ${eventMeta(e)}</li>`).join('') + '</ul>';
         h += '<p class="s">Cada cita se muestra con su horario del calendario; si no trae hora de fin, se dibuja de 1 h.</p>';
       }
       if (!jul) {

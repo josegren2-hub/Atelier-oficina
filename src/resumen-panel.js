@@ -14,6 +14,23 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+export function renderIaStats(stats) {
+  if (!stats?.ias?.length) return '';
+  const rows = stats.ias.map(ia => {
+    const pct = Number.isFinite(ia.pct_aprox) ? ia.pct_aprox : null;
+    const verified = ia.verificado === 'exacto_local' ? 'Conteo exacto'
+      : ia.verificado === 'estimado_menciones' ? 'Conteo estimado' : 'Verificación sin informar';
+    return `<li class="uso-bar-row">
+      <div class="uso-bar-line"><b>${esc(ia.nombre)}</b> · ${esc(ia.proveedor)}${pct == null ? '' : ` · ≈ ${pct} %`}</div>
+      ${pct == null ? '' : `<span class="uso-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></span>`}
+      <small>${verified}${ia.detalle ? ` · ${esc(ia.detalle)}` : ''}</small>
+    </li>`;
+  }).join('');
+  const cut = stats.hasta || formatActualizado(stats.actualizado);
+  return `<h4>Uso por IA (últimos 7 días)</h4><ul class="uso-bars">${rows}</ul>
+    <p class="muted">${cut ? `Corte al ${esc(cut)}. ` : ''}${esc(stats.metodologia)}</p>`;
+}
+
 function hace(t) {
   const m = Date.parse(t);
   if (!Number.isFinite(m)) return '';
@@ -99,6 +116,7 @@ export function mountResumenPanel({getSnapshot, getMando, onChoose, onPizarron, 
         }
         html += '</ul>';
       } else html += '<p class="muted">Aún sin datos.</p>';
+      html += renderIaStats(u.ia_stats);
     }
 
 

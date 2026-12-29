@@ -54,7 +54,9 @@ export function createSheetManager() {
     return !!registry.get(name)?.isOpen();
   }
 
-  return {register, open, close, toggle, closeAll, anyOpen, isOpen};
+  const openNames = () => [...registry.keys()].filter(isOpen);
+
+  return {register, open, close, toggle, closeAll, anyOpen, isOpen, openNames};
 }
 
 /**

@@ -20,7 +20,7 @@ test('unchanged 16 identities use distinct approved character configurations',()
  assert.equal(PLUSH_ROSTER.ted.hero,true);
 });
 test('16 actual office models fit footprint, maintain host, freeze demos and release',async()=>{
- const models=createAvatarModels({visualHeight:1.35}),hosts=[];
+ const models=createAvatarModels({chibi:false,visualHeight:1.35}),hosts=[];
  for(const id of Object.keys(AVATAR_MAP)){
   const host=new THREE.Group(),visual=new THREE.Group();host.position.set(2,0,-3);host.rotation.y=.7;host.userData.keep=id;host.add(visual);hosts.push({host,visual,id});
   await models.attach({id},visual);const size=new THREE.Box3().setFromObject(visual).getSize(new THREE.Vector3());

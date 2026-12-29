@@ -180,3 +180,6 @@ html body.agenda-boceto dialog.cc-dialog.agenda-cal-view .ag-views button.ag-tog
   box-shadow:none!important;
 }
 .ag-hour-lab,.ag-now-lab{overflow-wrap:normal;white-space:nowrap}
+
+.ag-source {color:#d2dbe8;font-size:11px;margin-inline-start:5px}
+.ag-li-kind {display:inline-block;width:fit-content;padding:2px 5px;border:1px solid currentColor;border-radius:4px;color:#d4e9ff}

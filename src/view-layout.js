@@ -37,7 +37,10 @@ export function viewVolumes(mode='exterior',floor=-1){
  if(floor>=0){
   // Isolated floor: tight slab so the plan fills most of the canvas (C13).
   const p=floorPose(floor,mode,true);
-  volumes.push([[p.x-12.2,p.y,p.z-7.4],[p.x+12.6,p.y+1.55,p.z+7.8]]);
+  volumes.push(floor===5
+    ? [[-11.6,p.y,-8.8],[11.6,p.y+3.8,8.8]]
+    : [[-13,p.y-.14,-9],[13,p.y+4.6,9]]);
+  if(floor===0)volumes.push([[-10.5,4.6,-7.59],[10.4,6.0,-7.11]]);
   return volumes;
  }
  if(mode==='exterior')volumes.push([[-19,-1,-15],[19,.2,20]]);
@@ -46,6 +49,12 @@ export function viewVolumes(mode='exterior',floor=-1){
  return volumes;
 }
 export function viewDirection(mode,floor=-1){
+ if(floor===0)return [.28,.64,1];
+ if(floor===1)return [.31,.74,1];
+ if(floor===2)return [.22,.82,1];
+ if(floor===3)return [.32,.79,1];
+ if(floor===4)return [.23,.69,1];
+ if(floor===5)return [15.96,23.28,40.64]; // Three-quarter axis of the approved Penthouse view.
  if(floor>=0)return [0,1.4,0.85]; // high front view so the plan fills canvas width (C13)
  return mode==='spread'?[0,2.2,.8]:mode==='stacked'?[0,1.0,1.4]:[1,.72,1];
 }

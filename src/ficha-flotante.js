@@ -1,3 +1,4 @@
+import {tintBot} from './bot-colors.js';
 /** Compact frosted character card anchored near the avatar (not fullscreen). */
 import {avatarPhotoUrl} from './avatar-photo.js';
 import {statusLabels} from './data.js';
@@ -11,7 +12,7 @@ export function mountFichaFlotante({
 } = {}) {
   const card = document.createElement('aside');
   card.id = 'ficha-flotante';
-  card.className = 'ficha-flotante glass-card';
+  card.className = 'ficha-flotante glass-card bot-tinted';
   card.hidden = true;
   card.setAttribute('role', 'dialog');
   card.setAttribute('aria-label', 'Ficha del bot');
@@ -43,6 +44,7 @@ export function mountFichaFlotante({
 
   function open(bot, {taskText = '', resumen = ''} = {}) {
     current = bot;
+    tintBot(card, bot.id);
     const st = statusLabels[bot.status] || 'Sin señal';
     card.innerHTML = `
       <button type="button" class="icon-btn ficha-x" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -53,7 +55,7 @@ export function mountFichaFlotante({
       <p class="uso-line">${displayUsoLine(getUsoState(), bot.id, bot.mandoUso)}</p>
       ${resumen ? `<p class="ficha-resumen">${resumen}</p>` : ''}
       ${taskText && taskText !== resumen ? `<p class="ficha-task">${taskText}</p>` : ''}
-      <div class="ficha-actions"><button type="button" class="btn-slim" data-full>Ver ficha</button></div>`;
+      <div class="ficha-actions"><button type="button" class="btn-slim" data-full>Ver ficha</button>${bot.id === 'ted' ? '<a class="btn-slim ficha-resumen-link" data-resumen-ted href="https://josegren2-hub.github.io/Mi-Dia/" target="_blank" rel="noopener noreferrer">Mi día</a>' : ''}</div>`;
     card.hidden = false;
     requestAnimationFrame(() => card.classList.add('open'));
     card.querySelector('.ficha-x')?.addEventListener('click', () => close({notify: true}));
@@ -64,7 +66,7 @@ export function mountFichaFlotante({
   function close({notify = false} = {}) {
     card.classList.remove('open');
     current = null;
-    const done = () => { card.hidden = true; card.removeEventListener('transitionend', done); };
+    const done = () => { if (!current) card.hidden = true; card.removeEventListener('transitionend', done); };
     card.addEventListener('transitionend', done);
     setTimeout(done, 380);
     if (notify) onClose();
@@ -81,7 +83,7 @@ export function mountFichaFlotante({
     element: card,
     open,
     close,
-    isOpen: () => !card.hidden,
+    isOpen: () => !!current,
     getCurrentId: () => current?.id || null,
     reposition: place,
     destroy() { cancelAnimationFrame(raf); card.remove(); },

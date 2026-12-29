@@ -1,17 +1,37 @@
-# Atelier · oficina 3D
+# Atelier · oficina 3D — código fuente v0.29.0 / source v0.29.0
 
-Proyecto independiente de cinco plantas y 16 avatares. Maqueta visual en tiempo real, no reproducción fotorrealista. Sin conexión a tareas reales ni backend.
+## Español
 
-## Desarrollo
+Esta rama contiene el **código fuente de Atelier v0.29.0**, publicado únicamente para revisión. Atelier es una oficina virtual 3D hecha con Vite y Three.js.
 
-Node20.19+ o22.12+. Ejecutar `npm ci`, `npm test` y `npm run dev`.
+- `index.html` y `avatars.html`: páginas de entrada de la oficina y de la galería de avatares.
+- `src/`: lógica de la aplicación, escena 3D, pisos, avatares, paneles de datos y estilos.
+- `public/`: modelos 3D, imágenes de avatares, iconos, fuentes y archivos de la aplicación instalable (PWA).
+- `tests/`: pruebas automatizadas.
+- `docs/`: documentación; parte describe versiones anteriores y es histórica.
+- `THIRD_PARTY/`: licencias de terceros.
 
-## Preparación de GitHub Pages
+Se excluyeron los archivos cifrados y los datos personales; la versión publicada de la oficina los carga por separado.
 
-`npm run build:pages` genera `dist/` con rutas relativas, compatible con una URL de proyecto. Añadir `.nojekyll` vacío a la raíz del despliegue.
+Instalar dependencias y compilar (Node 20.19+ o 22.12+):
 
-Esta revisión NO está autorizada para publicación. El despliegue anterior usó el repositorio independiente `Atelier-oficina`, fuente en `main` y contenido de `dist/` en `gh-pages`, Pages desde `gh-pages` / raíz. No reutilizar ni modificar Oficina-bots. No se incluyen acciones de publicación automática.
+```bash
+npm ci && npm run build
+```
 
-GitHub Pages normal es público: no incluir claves, chats, tareas reales, archivos cifrados ni información privada. No ofrece autenticación privada equivalente al Site actual. El código y los avatares publicados pueden descargarse.
+El resultado queda en `dist/`. Para desarrollo: `npm run dev`. Para las pruebas: `npm test`. `npm run build:pages` compila con rutas relativas.
 
-El estado inicial es una DEMO rotulada con datos ficticios. Salir de demostración elimina ejemplos y muestra estados sin señal. Para Grokbot hace falta implementar backend seguro independiente y conexión validada, según docs/INTEGRACION.md.
+## English
+
+This branch contains the **Atelier v0.29.0 source code**, published for review only. Atelier is a 3D virtual office built with Vite and Three.js.
+
+- `index.html` and `avatars.html`: entry pages for the office and the avatar gallery.
+- `src/`: application logic, 3D scene, floors, avatars, data panels, and styles.
+- `public/`: 3D models, avatar images, icons, fonts, and installable web app (PWA) files.
+- `tests/`: automated tests.
+- `docs/`: documentation; some files describe earlier versions and are kept for historical reference.
+- `THIRD_PARTY/`: third-party licenses.
+
+Encrypted files and personal data are excluded; the live office loads them separately.
+
+Run `npm ci && npm run build` (Node 20.19+ or 22.12+) to generate `dist/`. Use `npm run dev` for development and `npm test` to run tests. `npm run build:pages` builds with relative paths.

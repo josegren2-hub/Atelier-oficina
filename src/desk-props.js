@@ -102,8 +102,11 @@ export function attachDeskProps(botModels) {
   const props = [];
   for (const b of botModels) {
     const prop = createDeskProp(b.id, M);
-    prop.position.set(0.55, 0.75, 0.15);
-    b.group.add(prop);
+    if (b.deskAnchor) b.deskAnchor.add(prop);
+    else {
+      prop.position.set(0.55, 0.75, 0.15);
+      b.group.add(prop);
+    }
     props.push(prop);
   }
   return {
